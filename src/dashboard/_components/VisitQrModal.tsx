@@ -85,6 +85,16 @@ export function VisitQrModal({
               <p className="kv-mono text-13 text-muted-foreground">
                 {expired ? "Code expired" : `Expires in ${mmss}`} · {user?.karevoId}
               </p>
+              {!expired && (
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText(qr.code)}
+                  className="max-w-full truncate rounded-lg border border-border px-3 py-1.5 font-mono text-11 text-muted-foreground hover:bg-muted"
+                  title="Copy code (if the clinic can't scan)"
+                >
+                  Copy code · {qr.code.slice(0, 14)}…
+                </button>
+              )}
             </>
           ) : null}
 
