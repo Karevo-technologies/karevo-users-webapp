@@ -1,3 +1,4 @@
+import { ApiError } from "../../lib/api";
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -75,9 +76,11 @@ const LoginPage = () => {
     try {
       await login(email, password, nin);
       navigate("/dashboard");
-    } catch {
+    } catch (err) {
       setError(
-        "We couldn’t sign you in with those credentials. Check your email and password and try again.",
+        err instanceof ApiError && err.status !== 401
+          ? Object.values(err.fields ?? {})[0] ?? err.message
+          : "We couldn’t sign you in with those credentials. Check your email, NIN and password and try again.",
       );
     } finally {
       setIsLoading(false);

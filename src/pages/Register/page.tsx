@@ -1,3 +1,4 @@
+import { ApiError } from "../../lib/api";
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -77,9 +78,14 @@ const RegisterPage = () => {
         formData.name,
         formData.nin,
       );
-      navigate("/login");
+      navigate("/dashboard");
     } catch (err) {
-      setErrors({ submit: "Registration failed. Please try again." });
+      setErrors({
+        submit:
+          err instanceof ApiError
+            ? Object.values(err.fields ?? {})[0] ?? err.message
+            : "Registration failed. Please try again.",
+      });
     } finally {
       setIsLoading(false);
     }
