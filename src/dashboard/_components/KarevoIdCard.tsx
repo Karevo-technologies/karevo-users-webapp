@@ -5,9 +5,9 @@ import { useAuth } from "../../context/AuthContext";
 
 /* Fixed "physical card" branding — not app theme colors, so these stay as
    literals the same way a real ID card's print colors don't re-theme. */
-const cardBlueDeep = "#0A2559";
-const cardBlue = "#123B8F";
-const cardBlueLight = "#1E56C7";
+const cardBlueDeep = "#1E0066";
+const cardBlue = "#3B00C5";
+const cardBlueLight = "#6A2EF5";
 const chipGoldFrom = "#E8D9A8";
 const chipGoldTo = "#B99A55";
 

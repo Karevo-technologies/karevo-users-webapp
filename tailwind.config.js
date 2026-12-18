@@ -39,7 +39,26 @@ module.exports = {
         },
         "muted-foreground": "hsl(var(--muted-foreground))",
 
-        // Karevo shell tokens (blue + white)
+        // Karevo brand purple (#3B00C5 = brand-600), shared with the clinic and admin dashboards and the website.
+        brand: {
+          50: "#f4f0ff",
+          100: "#ebe3ff",
+          200: "#d8c9ff",
+          300: "#bca3ff",
+          400: "#9a72ff",
+          500: "#7640f5",
+          600: "#3b00c5",
+          700: "#3200a6",
+          800: "#290087",
+          900: "#21006b",
+          950: "#14003f",
+          DEFAULT: "#3b00c5",
+        },
+        success: { DEFAULT: "hsl(var(--success))", soft: "hsl(var(--success-soft))" },
+        warning: { DEFAULT: "hsl(var(--warning))", soft: "hsl(var(--warning-soft))" },
+        danger: { DEFAULT: "hsl(var(--danger))", soft: "hsl(var(--danger-soft))" },
+
+        // Karevo shell tokens
         paper: "hsl(var(--paper) / <alpha-value>)",
         cloud: "hsl(var(--cloud) / <alpha-value>)",
         ink: {

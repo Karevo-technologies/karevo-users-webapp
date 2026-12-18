@@ -15,7 +15,7 @@ export function TourCard() {
     >
       <Button
         variant="outline"
-        className="border-blue-600/40 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
+        className="border-brand-600/40 text-brand-700 hover:bg-brand-50 hover:text-brand-800 dark:text-brand-300 dark:hover:bg-brand-950/40"
         onClick={start}
       >
         Replay the tour

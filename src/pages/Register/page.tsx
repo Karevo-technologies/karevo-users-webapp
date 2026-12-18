@@ -99,7 +99,7 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 antialiased selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 antialiased selection:bg-brand-500 selection:text-white">
       <div className="w-full max-w-[440px]">
         
         {/* Header Segment */}
@@ -137,14 +137,14 @@ const RegisterPage = () => {
                 Full Name
               </label>
               <div className="relative group">
-                <HugeiconsIcon icon={UserIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+                <HugeiconsIcon icon={UserIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
                 <Input
                   id="name"
                   type="text"
                   placeholder="John Doe"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all"
+                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
                   disabled={isLoading}
                 />
               </div>
@@ -159,14 +159,14 @@ const RegisterPage = () => {
                 Email Address
               </label>
               <div className="relative group">
-                <HugeiconsIcon icon={Mail01Icon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+                <HugeiconsIcon icon={Mail01Icon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
                 <Input
                   id="email"
                   type="email"
                   placeholder="you@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all"
+                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
                   disabled={isLoading}
                 />
               </div>
@@ -181,14 +181,14 @@ const RegisterPage = () => {
                 Password
               </label>
               <div className="relative group">
-                <HugeiconsIcon icon={LockIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+                <HugeiconsIcon icon={LockIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
                 <Input
                   id="password"
                   type="password"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all"
+                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
                   disabled={isLoading}
                 />
               </div>
@@ -227,14 +227,14 @@ const RegisterPage = () => {
                 Confirm Password
               </label>
               <div className="relative group">
-                <HugeiconsIcon icon={LockIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+                <HugeiconsIcon icon={LockIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
                 <Input
                   id="confirmPassword"
                   type="password"
                   placeholder="••••••••"
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all"
+                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
                   disabled={isLoading}
                 />
               </div>
@@ -253,16 +253,16 @@ const RegisterPage = () => {
             <label className="flex items-start gap-3 cursor-pointer pt-1 group select-none">
               <input 
                 type="checkbox" 
-                className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-800 text-indigo-600 focus:ring-indigo-600/20 accent-indigo-600" 
+                className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-800 text-brand-600 focus:ring-brand-600/20 accent-brand-600" 
                 required 
               />
               <span className="text-xs leading-relaxed text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300 transition-colors">
                 I have read and agreed to the{" "}
-                <a href="#" className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
+                <a href="#" className="text-brand-600 dark:text-brand-400 hover:underline font-semibold">
                   Terms of Service
                 </a>{" "}
                 and{" "}
-                <a href="#" className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
+                <a href="#" className="text-brand-600 dark:text-brand-400 hover:underline font-semibold">
                   Privacy Policy
                 </a>
               </span>
@@ -272,7 +272,7 @@ const RegisterPage = () => {
             <Button
               type="submit"
               disabled={isLoading}
-              className="w-full py-6 mt-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-medium rounded-xl transition-all shadow-md shadow-indigo-600/10 hover:shadow-indigo-600/20 duration-150 disabled:opacity-50 disabled:pointer-events-none"
+              className="w-full py-6 mt-2 bg-brand-600 hover:bg-brand-700 dark:bg-brand-600 dark:hover:bg-brand-500 text-white font-medium rounded-xl transition-all shadow-md shadow-brand-600/10 hover:shadow-brand-600/20 duration-150 disabled:opacity-50 disabled:pointer-events-none"
             >
               {isLoading ? "Creating workspace..." : "Create Account"}
             </Button>
@@ -282,7 +282,7 @@ const RegisterPage = () => {
               Already have an account?{" "}
               <Link
                 to="/login"
-                className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold transition-colors"
+                className="text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 font-semibold transition-colors"
               >
                 Login
               </Link>

@@ -14,8 +14,8 @@ export function ActivityPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card">
-      <div className="flex items-center justify-between border-b border-border px-5 py-4">
+    <section className="rounded-3xl border border-cloud bg-card">
+      <div className="flex items-center justify-between border-b border-cloud px-5 py-4">
         <h2 style={fontDisplay} className="text-15 font-semibold text-foreground">
           {title}
         </h2>
@@ -23,7 +23,7 @@ export function ActivityPanel({
           <button
             type="button"
             onClick={onViewAll}
-            className="text-13 font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            className="text-13 font-semibold text-brand-600 hover:underline dark:text-brand-300"
           >
             View all
           </button>

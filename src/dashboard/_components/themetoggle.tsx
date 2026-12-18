@@ -65,7 +65,7 @@ export default function ThemeToggle() {
         aria-label={`Theme: ${mode}`}
         title="Change theme"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 w-9 items-center justify-center rounded-2xl border border-cloud bg-paper/30 text-ink-soft transition-colors hover:bg-paper/50"
+        className="flex h-10 w-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-muted hover:text-ink"
       >
         <HugeiconsIcon icon={CurrentIcon} size={18} strokeWidth={1.75} />
       </button>
@@ -87,7 +87,7 @@ export default function ThemeToggle() {
                   onClick={() => select(opt.value)}
                   className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-13 transition-colors ${
                     active
-                      ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                      ? "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"
                       : "text-ink hover:bg-paper/60"
                   }`}
                 >
