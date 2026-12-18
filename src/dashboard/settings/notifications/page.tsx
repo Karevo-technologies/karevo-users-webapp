@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, errorMessage, type PreferencesView } from "../../../lib/api";
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
@@ -13,10 +14,24 @@ const fontDisplay = {
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
-  const [emailNotify, setEmailNotify] = useState(true);
-  const [smsNotify, setSmsNotify] = useState(false);
-  const [pushNotify, setPushNotify] = useState(true);
   const { toast, fireToast } = useToast();
+  const queryClient = useQueryClient();
+  const prefs = useQuery({
+    queryKey: ["preferences"],
+    queryFn: () => api<PreferencesView>("/me/preferences"),
+  });
+  const save = useMutation({
+    mutationFn: (patch: Partial<PreferencesView>) =>
+      api<PreferencesView>("/me/preferences", { method: "PATCH", body: patch }),
+    onSuccess: (data) => queryClient.setQueryData(["preferences"], data),
+    onError: (e) => fireToast(errorMessage(e), "negative"),
+  });
+  const emailNotify = prefs.data?.notifyEmail ?? false;
+  const smsNotify = prefs.data?.notifySms ?? false;
+  const pushNotify = prefs.data?.notifyPush ?? false;
+  const setEmailNotify = (v: boolean) => save.mutate({ notifyEmail: v });
+  const setSmsNotify = (v: boolean) => save.mutate({ notifySms: v });
+  const setPushNotify = (v: boolean) => save.mutate({ notifyPush: v });
 
   return (
     <div>

@@ -234,3 +234,41 @@ export function timeAgo(iso: string | null | undefined): string {
   const m = Math.round(d / 30);
   return `${m} month${m === 1 ? "" : "s"} ago`;
 }
+
+export interface SessionView {
+  id: string;
+  deviceName: string;
+  /** "Browser · OS" */
+  detail: string;
+  location: string | null;
+  lastActiveAt: string;
+  current: boolean;
+}
+
+export interface PreferencesView {
+  notifyEmail: boolean;
+  notifySms: boolean;
+  notifyPush: boolean;
+  /** 0 means auto sign-out is off */
+  autoSignOutMinutes: number;
+  offlineEnabled: boolean;
+  offlineCardOnly: boolean;
+}
+
+export interface LinkedIdView {
+  id: string;
+  type: "nin" | "passport" | "drivers_licence" | "voters_card" | string;
+  numberMasked: string;
+  status: "pending" | "verified" | "failed" | string;
+}
+
+export interface IntegrityView {
+  score: number;
+  factors: { key: string; label: string; ok: boolean }[];
+}
+
+/** First field error if there is one, else the message. */
+export function errorMessage(e: unknown, fallback = "Something went wrong. Please try again."): string {
+  if (e instanceof ApiError) return Object.values(e.fields ?? {})[0] ?? e.message;
+  return fallback;
+}
