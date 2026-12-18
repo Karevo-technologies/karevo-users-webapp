@@ -1,90 +1,66 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, type LinkedIdView } from "../../../lib/api";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon, Link01Icon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
+import { Link01Icon } from "@hugeicons/core-free-icons";
 import TopBar from "../../_components/topbar";
-
-const fontDisplay = {
-  fontFamily: "'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif",
-};
-const fontMono = {
-  fontFamily: "ui-monospace, SFMono-Regular, 'JetBrains Mono', monospace",
-};
+import { SkeletonRow } from "../../../components/ui/skeleton";
+import { Avatar, BackButton, EmptyState, ListRow, PageBody, PageIntro, Panel, StatusBadge, type Tone } from "../../_components/kit";
 
 const TYPE_LABEL: Record<string, string> = {
   nin: "National ID (NIN)",
   passport: "Passport",
-  drivers_licence: "Driver's Licence",
-  voters_card: "Voter's Card",
+  drivers_licence: "Driver's licence",
+  voters_card: "Voter's card",
 };
-const STATUS_LABEL: Record<string, string> = { verified: "Verified", pending: "Pending check", failed: "Not verified" };
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  verified: { label: "Verified", tone: "success" },
+  pending: { label: "Checking", tone: "warning" },
+  failed: { label: "Not verified", tone: "danger" },
+};
 
 export default function LinkedIdsPage() {
   const navigate = useNavigate();
   const query = useQuery({ queryKey: ["linked-ids"], queryFn: () => api<LinkedIdView[]>("/me/linked-ids") });
-  const linkedIds = (query.data ?? []).map((l) => ({
-    key: l.id,
-    type: TYPE_LABEL[l.type] ?? l.type,
-    number: l.numberMasked,
-    status: STATUS_LABEL[l.status] ?? l.status,
-  }));
+  const linkedIds = query.data ?? [];
 
   return (
     <div>
       <TopBar title="Linked IDs" />
 
-      <main className="p-4 lg:p-6 space-y-5 max-w-2xl">
-        <button
-          onClick={() => navigate("/dashboard/settings")}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-          <span className="text-13">Back to Settings</span>
-        </button>
+      <PageBody className="max-w-2xl">
+        <BackButton onClick={() => navigate("/dashboard/settings")} label="Back to settings" />
+        <PageIntro
+          title="Linked IDs"
+          description="Government IDs connected to your Karevo ID. We only ever show the last few digits."
+        />
 
-        <section className="rounded-2xl border border-border bg-card">
-          <div className="border-b border-border px-5 py-4">
-            <h2
-              style={fontDisplay}
-              className="text-15 font-semibold text-foreground"
-            >
-              Connected Identity Documents
-            </h2>
-          </div>
-          <div className="px-5 divide-y divide-border">
-            {query.isLoading && <p className="py-4 text-13 text-muted-foreground">Loading…</p>}
-            {query.isError && <p className="py-4 text-13 text-destructive">Couldn't load your linked IDs.</p>}
-            {linkedIds.map((item) => (
-              <div
-                key={item.key}
-                className="flex items-center justify-between py-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
-                    <HugeiconsIcon icon={Link01Icon} size={18} strokeWidth={1.75} />
-                  </div>
-                  <div>
-                    <p className="text-14 font-medium text-foreground">
-                      {item.type}
-                    </p>
-                    <p
-                      style={fontMono}
-                      className="text-12 text-muted-foreground"
-                    >
-                      {item.number}
-                    </p>
-                  </div>
-                </div>
-                <span className="flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-11 font-medium text-brand-700 dark:bg-brand-950 dark:text-brand-300">
-                  <HugeiconsIcon icon={SecurityCheckIcon} size={12} />
-                  {item.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      </main>
+        <Panel>
+          {query.isLoading ? (
+            Array.from({ length: 2 }, (_, i) => <SkeletonRow key={i} className="py-3.5" />)
+          ) : query.isError ? (
+            <p className="py-8 text-center text-14 text-ink-soft">We couldn't load your linked IDs. Try again in a moment.</p>
+          ) : linkedIds.length === 0 ? (
+            <EmptyState
+              icon={Link01Icon}
+              title="No IDs linked yet"
+              body="You can link a government ID later. It's optional while identity checks are being rolled out."
+            />
+          ) : (
+            linkedIds.map((l) => {
+              const status = STATUS[l.status] ?? { label: l.status, tone: "neutral" as Tone };
+              return (
+                <ListRow
+                  key={l.id}
+                  avatar={<Avatar icon={Link01Icon} tone="brand" />}
+                  title={TYPE_LABEL[l.type] ?? l.type}
+                  detail={<span className="kv-mono">{l.numberMasked}</span>}
+                  trailing={<StatusBadge tone={status.tone}>{status.label}</StatusBadge>}
+                />
+              );
+            })
+          )}
+        </Panel>
+      </PageBody>
     </div>
   );
 }

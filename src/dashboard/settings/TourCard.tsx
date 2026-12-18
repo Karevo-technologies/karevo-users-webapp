@@ -13,11 +13,7 @@ export function TourCard() {
       title="Product tour"
       description="New here, or just forgot where things live? Take the walkthrough again."
     >
-      <Button
-        variant="outline"
-        className="border-brand-600/40 text-brand-700 hover:bg-brand-50 hover:text-brand-800 dark:text-brand-300 dark:hover:bg-brand-950/40"
-        onClick={start}
-      >
+      <Button variant="outline" className="self-start" onClick={start}>
         Replay the tour
       </Button>
     </SettingsCard>

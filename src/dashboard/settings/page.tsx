@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import TopBar from "../_components/topbar";
 import { TourCard } from "./TourCard";
+import { PageBody, Panel } from "../_components/kit";
 import { Toast } from "../_components/Toast";
 import { useToast } from "../_components/use-toast";
 import {
@@ -75,15 +76,15 @@ function toDevice(s: SessionView): Device {
 
 function RowIcon({ icon, tone }: { icon: any; tone: string }) {
   const tones: Record<string, string> = {
-    primary: "bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-300",
-    destructive: "bg-muted text-muted-foreground",
-    stone: "bg-muted text-muted-foreground",
+    primary: "bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300",
+    destructive: "bg-danger-soft text-danger",
+    stone: "bg-muted text-ink-soft",
   };
   return (
     <div
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tones[tone]}`}
     >
-      <HugeiconsIcon icon={icon} size={18} strokeWidth={1.75} />
+      <HugeiconsIcon icon={icon} size={20} strokeWidth={1.75} />
     </div>
   );
 }
@@ -96,17 +97,9 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card">
-      <div className="border-b border-border px-5 py-4">
-        <h2
-          style={fontDisplay}
-          className="text-15 font-semibold text-foreground"
-        >
-          {title}
-        </h2>
-      </div>
-      <div className="px-5">{children}</div>
-    </section>
+    <Panel title={title} bodyClassName="">
+      {children}
+    </Panel>
   );
 }
 
@@ -128,43 +121,36 @@ function SettingsRow({
 
   const body = (
     <div
-      className={`flex items-start gap-3.5 py-4 ${!isLast ? "border-b border-border" : ""}`}
+      className={`flex items-center gap-4 py-3.5 ${!isLast ? "border-b border-cloud" : ""}`}
     >
       <RowIcon
         icon={row.icon}
-        tone={isDestructive ? "destructive" : "primary"}
+        tone={isDestructive ? "destructive" : "stone"}
       />
 
-      <div className="min-w-0 flex-1 pt-0.5">
-        <p
-          className={`text-14 font-medium ${isDestructive ? "text-foreground" : "text-foreground"}`}
-        >
+      <div className="min-w-0 flex-1">
+        <p className={`text-15 font-medium ${isDestructive ? "text-danger" : "text-ink"}`}>
           {row.title}
         </p>
-        <p className="mt-0.5 text-13 leading-relaxed text-muted-foreground">
+        <p className="mt-0.5 text-13 text-ink-soft">
           {row.description}
         </p>
         {children}
       </div>
 
-      <div className="flex shrink-0 items-center self-center pt-0.5">
+      <div className="flex shrink-0 items-center gap-2">
         {row.type === "toggle" && row.control}
-        {row.type === "static" && (
-          <span
-            style={fontMono}
-            className="text-13 text-muted-foreground"
-          >
+        {row.value && (
+          <span className="text-14 text-ink-soft tabular-nums">
             {row.value}
           </span>
         )}
         {isInteractive && (
           <HugeiconsIcon
             icon={ChevronRightIcon}
-            size={16}
-            strokeWidth={2}
-            className={
-              isDestructive ? "text-muted-foreground" : "text-muted-foreground"
-            }
+            size={18}
+            strokeWidth={1.75}
+            className="text-ink-soft"
           />
         )}
       </div>
@@ -176,7 +162,7 @@ function SettingsRow({
       <button
         type="button"
         onClick={row.onClick}
-        className="-mx-1 block w-full rounded-lg px-1 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="block w-full rounded-xl text-left transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {body}
       </button>
@@ -385,7 +371,7 @@ function DeviceRow({
             {device.name}
           </p>
           {device.current && (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-10 font-medium text-primary">
+            <span className="rounded-full bg-success-soft px-2 py-0.5 text-11 font-semibold uppercase tracking-wide text-success">
               This device
             </span>
           )}
@@ -486,7 +472,7 @@ function RemoveDeviceDialog({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => onConfirm(device)}
-            className="bg-muted text-foreground hover:bg-muted/70"
+            className="bg-danger-soft text-danger hover:bg-danger/15 dark:bg-danger-soft"
           >
             Remove device
           </AlertDialogAction>
@@ -544,7 +530,7 @@ function ResetDeviceDialog({
           <AlertDialogAction
             disabled={!canConfirm}
             onClick={onConfirm}
-            className="bg-muted text-foreground hover:bg-muted/70 disabled:opacity-40"
+            className="bg-danger-soft text-danger hover:bg-danger/15 disabled:opacity-40 dark:bg-danger-soft"
           >
             Reset and sign out
           </AlertDialogAction>
@@ -745,7 +731,7 @@ export default function SettingsPage() {
   const removeSession = useMutation({
     mutationFn: (device: Device) => api(`/me/sessions/${device.id}`, { method: "DELETE" }),
     onSuccess: (_d, device) => {
-      fireToast(`Signed out ${device.name}`, "negative");
+      fireToast(`Signed out ${device.name}`);
       queryClient.invalidateQueries({ queryKey: ["sessions"] });
     },
     onError: (e) => fireToast(errorMessage(e), "negative"),
@@ -861,13 +847,13 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div>
       <TopBar
         title="Settings"
         subtitle="Manage your account, security, and preferences"
       />
 
-      <main className="mx-auto max-w-4xl space-y-5 px-5 py-6 lg:max-w-none lg:px-8">
+      <PageBody className="max-w-3xl">
         <TourCard />
 
         <SectionCard title="Account">
@@ -909,7 +895,7 @@ export default function SettingsPage() {
             />
           ))}
         </SectionCard>
-      </main>
+      </PageBody>
 
       <PinModal
         open={pinModalOpen}

@@ -2,295 +2,265 @@ import { ApiError } from "../../lib/api";
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
-import { Card } from "../../components/ui/card";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Mail01Icon,
-  LockIcon,
-  UserIcon,
-  AlertCircleIcon,
-  CheckmarkCircle02Icon,
-} from "@hugeicons/core-free-icons";
-import logo from "../../assets/logo.png";
+import { EyeIcon, EyeOffIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { BackButton, PillButton } from "../../dashboard/_components/kit";
+import { AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert } from "../auth-shell";
+
+/*
+ * Sign-up asks one question per screen (design guidelines: "Question"
+ * template): name, email, password, then terms. Nothing is sent until the last
+ * step, which makes the same single register() call as before.
+ */
+
+type Step = "name" | "email" | "password" | "terms";
+const STEPS: Step[] = ["name", "email", "password", "terms"];
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function strengthOf(pwd: string) {
+  if (!pwd) return 0;
+  let s = 0;
+  if (pwd.length >= 8) s++;
+  if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) s++;
+  if (/\d/.test(pwd)) s++;
+  if (/[^a-zA-Z\d]/.test(pwd)) s++;
+  return s;
+}
+
+const STRENGTH = [
+  { label: "Too weak", bar: "bg-danger" },
+  { label: "Weak", bar: "bg-danger" },
+  { label: "Fair", bar: "bg-warning" },
+  { label: "Good", bar: "bg-success" },
+  { label: "Strong", bar: "bg-success" },
+];
 
 const RegisterPage = () => {
   const navigate = useNavigate();
   const { register } = useAuth();
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [step, setStep] = useState<Step>("name");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [fieldError, setFieldError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
+  const index = STEPS.indexOf(step);
+  const strength = strengthOf(password);
 
-    if (!formData.name.trim()) {
-      newErrors.name = "Name is required";
-    }
+  function goBack() {
+    setFieldError("");
+    setSubmitError("");
+    if (index === 0) navigate("/login");
+    else setStep(STEPS[index - 1]);
+  }
 
-    if (!formData.email) {
-      newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = "Please enter a valid email";
-    }
-
-    if (!formData.password) {
-      newErrors.password = "Password is required";
-    } else if (formData.password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters";
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function handleContinue(e: React.FormEvent) {
     e.preventDefault();
+    setFieldError("");
+    setSubmitError("");
+
+    if (step === "name") {
+      if (!name.trim()) return setFieldError("Enter your full name.");
+      return setStep("email");
+    }
+    if (step === "email") {
+      if (!email.trim()) return setFieldError("Enter your email address.");
+      if (!EMAIL_RE.test(email)) return setFieldError("That doesn't look like an email address.");
+      return setStep("password");
+    }
+    if (step === "password") {
+      if (password.length < 8) return setFieldError("Use at least 8 characters.");
+      if (password !== confirmPassword) return setFieldError("The two passwords don't match.");
+      return setStep("terms");
+    }
+
+    if (!agreed) return setFieldError("Tick the box to agree before creating your account.");
     setIsLoading(true);
-
     try {
-      if (!validateForm()) {
-        return;
-      }
-
-      await register(
-        formData.email,
-        formData.password,
-        formData.name,
-      );
+      await register(email, password, name.trim());
       navigate("/dashboard");
     } catch (err) {
-      setErrors({
-        submit:
-          err instanceof ApiError
-            ? Object.values(err.fields ?? {})[0] ?? err.message
-            : "Registration failed. Please try again.",
-      });
+      const message =
+        err instanceof ApiError ? Object.values(err.fields ?? {})[0] ?? err.message : "We couldn't create your account. Please try again.";
+      setSubmitError(message);
+      // Send them back to the question the server rejected, if we can tell which.
+      if (err instanceof ApiError && err.fields) {
+        if (err.fields.email) setStep("email");
+        else if (err.fields.password) setStep("password");
+        else if (err.fields.name) setStep("name");
+      }
     } finally {
       setIsLoading(false);
     }
-  };
+  }
 
-  const passwordStrength = (() => {
-    const pwd = formData.password;
-    if (!pwd) return 0;
-    let strength = 0;
-    if (pwd.length >= 8) strength++;
-    if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) strength++;
-    if (/\d/.test(pwd)) strength++;
-    if (/[^a-zA-Z\d]/.test(pwd)) strength++;
-    return strength;
-  })();
-
-  const getPasswordStrengthColor = () => {
-    if (passwordStrength < 2) return "bg-rose-500";
-    if (passwordStrength < 3) return "bg-amber-500";
-    return "bg-emerald-500";
+  const copy: Record<Step, { title: string; reason: string }> = {
+    name: { title: "What's your name?", reason: "Use the name on your ID, so clinics can match you to your records." },
+    email: { title: "What's your email?", reason: "You'll sign in with it, and we'll tell you there when someone asks to see your records." },
+    password: { title: "Create a password", reason: "At least 8 characters. A mix of letters, numbers and symbols is strongest." },
+    terms: { title: "One last thing", reason: "Please read and agree to how Karevo handles your health information." },
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 antialiased selection:bg-brand-500 selection:text-white">
-      <div className="w-full max-w-[440px]">
-        
-        {/* Header Segment */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-24 h-24 mb-5 overflow-hidden transition-transform duration-300 hover:scale-105">
-            <img 
-              src={logo} 
-              alt="Karevo" 
-              className="w-[100rem] h-[10rem] object-contain" 
-            />
-          </div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-            Good to have you here
-          </h1>
-          <p className="text-xl font-medium text-slate-500 dark:text-slate-400 mt-2.5">
-            Create your account
-          </p>
+    <AuthShell>
+      <div className="mb-8 flex items-center gap-4">
+        <BackButton onClick={goBack} label={index === 0 ? "Back to sign in" : "Previous question"} />
+        <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} aria-label="Sign-up progress">
+          {STEPS.map((s, i) => (
+            <span key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= index ? "bg-brand-600 dark:bg-brand-400" : "bg-cloud"}`} />
+          ))}
         </div>
+        <span className="text-13 text-ink-soft tabular-nums">
+          {index + 1} of {STEPS.length}
+        </span>
+      </div>
 
-        {/* Structural Form Layer */}
-        <Card className="p-8 bg-white dark:bg-slate-900/50 shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200/80 dark:border-slate-800 backdrop-blur-md rounded-2xl">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            
-            {/* Context Error Notice */}
-            {errors.submit && (
-              <div className="flex items-start gap-3 p-3.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 rounded-xl animate-in fade-in slide-in-from-top-1 duration-200">
-                <HugeiconsIcon icon={AlertCircleIcon} size={20} className="text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
-                <p className="text-sm font-medium text-rose-700 dark:text-rose-300">{errors.submit}</p>
-              </div>
-            )}
+      <AuthTitle title={copy[step].title} reason={copy[step].reason} />
 
-            {/* Name Input Framework */}
-            <div className="space-y-2">
-              <label htmlFor="name" className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Full Name
-              </label>
-              <div className="relative group">
-                <HugeiconsIcon icon={UserIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
-                <Input
-                  id="name"
-                  type="text"
-                  placeholder="John Doe"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.name && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400 pl-1">{errors.name}</p>
-              )}
-            </div>
+      <form onSubmit={handleContinue} noValidate className="flex flex-1 flex-col">
+        <FormAlert>{submitError}</FormAlert>
 
-            {/* Email Input Framework */}
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Email Address
-              </label>
-              <div className="relative group">
-                <HugeiconsIcon icon={Mail01Icon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.email && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400 pl-1">{errors.email}</p>
-              )}
-            </div>
+        {step === "name" && (
+          <div>
+            <FieldLabel htmlFor="name">Full name</FieldLabel>
+            <Input
+              id="name"
+              autoFocus
+              autoComplete="name"
+              placeholder="Adaeze Okafor"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={Boolean(fieldError)}
+            />
+            <FieldError>{fieldError}</FieldError>
+          </div>
+        )}
 
-            {/* Password Input Framework */}
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Password
-              </label>
-              <div className="relative group">
-                <HugeiconsIcon icon={LockIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
+        {step === "email" && (
+          <div>
+            <FieldLabel htmlFor="email">Email address</FieldLabel>
+            <Input
+              id="email"
+              type="email"
+              autoFocus
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={Boolean(fieldError)}
+            />
+            <FieldError>{fieldError}</FieldError>
+          </div>
+        )}
+
+        {step === "password" && (
+          <div className="space-y-5">
+            <div>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <div className="relative">
                 <Input
                   id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
-                  disabled={isLoading}
+                  type={showPassword ? "text" : "password"}
+                  autoFocus
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-invalid={Boolean(fieldError)}
+                  className="pr-14"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card text-ink-soft transition-colors hover:text-ink"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  <HugeiconsIcon icon={showPassword ? EyeOffIcon : EyeIcon} size={18} />
+                </button>
               </div>
-              {errors.password && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400 pl-1">{errors.password}</p>
-              )}
-
-              {/* Advanced Analytics Strength Engine */}
-              {formData.password && (
-                <div className="space-y-2 mt-2.5 px-1 animate-in fade-in duration-200">
-                  <div className="flex gap-1.5">
-                    {[...Array(4)].map((_, i) => (
-                      <div
-                        key={i}
-                        className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                          i < passwordStrength
-                            ? getPasswordStrengthColor()
-                            : "bg-slate-100 dark:bg-slate-800"
-                        }`}
-                      />
+              {password && (
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="flex flex-1 gap-1.5">
+                    {[0, 1, 2, 3].map((i) => (
+                      <span key={i} className={`h-1.5 flex-1 rounded-full ${i < strength ? STRENGTH[strength].bar : "bg-cloud"}`} />
                     ))}
                   </div>
-                  <p className="text-11 font-semibold tracking-wide uppercase text-slate-400 dark:text-slate-500">
-                    {passwordStrength < 2 && "Security Level: Weak"}
-                    {passwordStrength === 2 && "Security Level: Fair"}
-                    {passwordStrength === 3 && "Security Level: Good"}
-                    {passwordStrength === 4 && "Security Level: Ideal"}
-                  </p>
+                  <span className="w-16 text-right text-13 text-ink-soft">{STRENGTH[strength].label}</span>
                 </div>
               )}
             </div>
 
-            {/* Validation Match Input Field */}
-            <div className="space-y-2">
-              <label htmlFor="confirmPassword" className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Confirm Password
-              </label>
-              <div className="relative group">
-                <HugeiconsIcon icon={LockIcon} size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-brand-600 transition-colors" />
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="••••••••"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  className="pl-11 pr-4 py-6 text-sm bg-slate-50/50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 rounded-xl focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 transition-all"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.confirmPassword && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400 pl-1">{errors.confirmPassword}</p>
-              )}
-              {formData.password && formData.confirmPassword === formData.password && (
-                <div className="flex items-center gap-1.5 pl-1 mt-1.5 animate-in fade-in duration-200">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} className="text-emerald-600 dark:text-emerald-400" />
-                  <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Credential mapping aligns</p>
-                </div>
-              )}
-            </div>
-
-            {/* Terms Consensus Box */}
-            <label className="flex items-start gap-3 cursor-pointer pt-1 group select-none">
-              <input 
-                type="checkbox" 
-                className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-800 text-brand-600 focus:ring-brand-600/20 accent-brand-600" 
-                required 
+            <div>
+              <FieldLabel htmlFor="confirmPassword">Type it again</FieldLabel>
+              <Input
+                id="confirmPassword"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                aria-invalid={Boolean(fieldError)}
               />
-              <span className="text-xs leading-relaxed text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-300 transition-colors">
-                I have read and agreed to the{" "}
-                <a href="#" className="text-brand-600 dark:text-brand-400 hover:underline font-semibold">
-                  Terms of Service
-                </a>{" "}
-                and{" "}
-                <a href="#" className="text-brand-600 dark:text-brand-400 hover:underline font-semibold">
-                  Privacy Policy
-                </a>
+              {password && confirmPassword === password && (
+                <p className="mt-2 flex items-center gap-1.5 text-13 text-success">
+                  <HugeiconsIcon icon={Tick02Icon} size={16} />
+                  Passwords match
+                </p>
+              )}
+            </div>
+            <FieldError>{fieldError}</FieldError>
+          </div>
+        )}
+
+        {step === "terms" && (
+          <div>
+            <label className="flex cursor-pointer select-none items-start gap-4">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded-lg accent-brand-600"
+              />
+              <span className="text-15 leading-relaxed text-ink">
+                I've read and agree to Karevo's <span className="font-semibold">Terms of Service</span> and{" "}
+                <span className="font-semibold">Privacy Policy</span>. I'm creating this account for myself.
               </span>
             </label>
+            <FieldError>{fieldError}</FieldError>
 
-            {/* Executive Action Trigger */}
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-6 mt-2 bg-brand-600 hover:bg-brand-700 dark:bg-brand-600 dark:hover:bg-brand-500 text-white font-medium rounded-xl transition-all shadow-md shadow-brand-600/10 hover:shadow-brand-600/20 duration-150 disabled:opacity-50 disabled:pointer-events-none"
+            <div className="mt-8 divide-y divide-cloud rounded-[28px] border border-cloud bg-card px-5">
+              <div className="flex justify-between gap-4 py-3.5">
+                <span className="text-15 text-ink-soft">Name</span>
+                <span className="truncate text-15 font-medium text-ink">{name}</span>
+              </div>
+              <div className="flex justify-between gap-4 py-3.5">
+                <span className="text-15 text-ink-soft">Email</span>
+                <span className="truncate text-15 font-medium text-ink">{email}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+          <PillButton type="submit" size="lg" block disabled={isLoading}>
+            {step === "terms" ? (isLoading ? "Creating your account…" : "Create my account") : "Continue"}
+          </PillButton>
+          {index === 0 && (
+            <Link
+              to="/login"
+              className="flex h-14 w-full items-center justify-center rounded-full bg-muted text-16 font-semibold text-brand-700 transition-colors hover:bg-cloud dark:text-brand-300"
             >
-              {isLoading ? "Creating workspace..." : "Create Account"}
-            </Button>
-
-            {/* Navigational Anchor */}
-            <p className="text-center text-sm font-medium text-slate-500 dark:text-slate-400 pt-2">
-              Already have an account?{" "}
-              <Link
-                to="/login"
-                className="text-brand-600 dark:text-brand-400 hover:text-brand-700 dark:hover:text-brand-300 font-semibold transition-colors"
-              >
-                Login
-              </Link>
-            </p>
-          </form>
-        </Card>
-      </div>
-    </div>
+              I already have an account
+            </Link>
+          )}
+        </div>
+      </form>
+    </AuthShell>
   );
 };
 
