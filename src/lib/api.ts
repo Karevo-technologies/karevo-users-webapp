@@ -135,8 +135,8 @@ export interface UserView {
   karevoId: string;
   name: string;
   email: string;
-  nin: string; // masked
-  ninStatus: "pending" | "verified" | "failed";
+  nin: string | null; // masked; null when signed up without a NIN
+  ninStatus: "pending" | "verified" | "failed" | "not_provided";
   twoFactorEnabled: boolean;
   createdAt: string;
 }
@@ -188,7 +188,7 @@ export interface SummaryResponse {
 export interface IdCardResponse {
   karevoId: string;
   name: string;
-  nin: string;
+  nin: string | null;
   ninStatus: string;
 }
 

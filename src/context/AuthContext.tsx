@@ -19,8 +19,8 @@ type AuthContextValue = {
   isAuthenticated: boolean;
   /** True while the saved session is being restored on page load. */
   initializing: boolean;
-  login: (email: string, password: string, nin: string) => Promise<void>;
-  register: (email: string, password: string, name: string, nin: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setOnboardingCompleted: (completed: boolean) => void;
@@ -62,10 +62,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(toUser(res.user));
   };
 
-  const login = useCallback(async (email: string, password: string, nin: string) => {
+  const login = useCallback(async (email: string, password: string) => {
     const res = await api<AuthResponse | TwoFactorChallenge>("/auth/login", {
       method: "POST",
-      body: { email, password, nin },
+      body: { email, password },
       noRetry: true,
     });
     if ("twoFactorRequired" in res) {
@@ -78,10 +78,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     startSession(res);
   }, []);
 
-  const register = useCallback(async (email: string, password: string, name: string, nin: string) => {
+  const register = useCallback(async (email: string, password: string, name: string) => {
     const res = await api<AuthResponse>("/auth/register", {
       method: "POST",
-      body: { email, password, name, nin },
+      body: { email, password, name },
       noRetry: true,
     });
     startSession(res);
