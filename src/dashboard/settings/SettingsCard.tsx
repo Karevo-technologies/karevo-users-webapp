@@ -25,14 +25,14 @@ export function SettingsCard({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-cloud bg-card p-5">
-      <div className="flex items-start gap-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-950 dark:text-brand-300">
-          <HugeiconsIcon icon={icon} size={18} strokeWidth={1.75} />
+    <section className="flex flex-col gap-4 rounded-[28px] border border-cloud bg-card p-5 sm:p-6">
+      <div className="flex items-center gap-4">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+          <HugeiconsIcon icon={icon} size={20} strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-15 font-semibold text-ink">{title}</h2>
-          <p className="mt-0.5 text-13 leading-relaxed text-ink-soft">
+          <h2 className="kv-display text-18 font-bold tracking-tight text-ink">{title}</h2>
+          <p className="mt-0.5 text-14 text-ink-soft">
             {description}
           </p>
         </div>

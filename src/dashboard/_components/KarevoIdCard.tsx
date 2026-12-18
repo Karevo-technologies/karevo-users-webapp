@@ -67,8 +67,8 @@ export function KarevoIdCard() {
   ];
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-card px-6 py-8">
-      <div className="w-full max-w-[320px]">
+    <div className="flex flex-col items-center gap-4">
+      <div className="w-full max-w-[340px]">
         <div
           role="button"
           tabIndex={0}

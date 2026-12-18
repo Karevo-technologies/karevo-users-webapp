@@ -4,7 +4,6 @@ import { api, errorMessage, timeAgo, type PreferencesView, type SessionView } fr
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
-  BellIcon,
   Sun01Icon,
   MoonIcon,
   ComputerIcon,
@@ -14,11 +13,10 @@ import {
   UserRemove01Icon,
   EyeIcon,
   EyeOffIcon,
-  ArrowLeft01Icon,
+  ChevronRightIcon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +41,7 @@ import { getThemeMode, setThemeMode, type ThemeMode } from "../../lib/theme";
 import { useTour } from "../_components/DashboardTour";
 import { Toast } from "../_components/Toast";
 import { useToast } from "../_components/use-toast";
+import { BackButton, PageBody, Panel, Segmented, StatusBadge, SwitchRow } from "../_components/kit";
 
 const fontDisplay = {
   fontFamily: "'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif",
@@ -53,48 +52,52 @@ const fontMono = {
 
 function RowIcon({ icon, tone }: { icon: IconSvgElement; tone: string }) {
   const tones: Record<string, string> = {
-    primary: "bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-300",
-    destructive: "bg-muted text-muted-foreground",
+    primary: "bg-muted text-ink-soft",
+    destructive: "bg-danger-soft text-danger",
   };
   return (
-    <div
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}
-    >
-      <HugeiconsIcon icon={icon} size={18} strokeWidth={1.75} />
+    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tones[tone]}`}>
+      <HugeiconsIcon icon={icon} size={20} strokeWidth={1.75} />
     </div>
   );
 }
 
-function SectionCard({
+/** Tappable settings row: icon, title over description, chevron. */
+function LinkRow({
+  icon,
   title,
-  children,
+  description,
+  onClick,
+  destructive,
 }: {
+  icon: IconSvgElement;
   title: string;
-  children: React.ReactNode;
+  description: string;
+  onClick: () => void;
+  destructive?: boolean;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card">
-      <div className="border-b border-border px-5 py-4">
-        <h2
-          style={fontDisplay}
-          className="text-15 font-semibold text-foreground"
-        >
-          {title}
-        </h2>
-      </div>
-      <div className="divide-y divide-border px-5">{children}</div>
-    </section>
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-4 py-3.5 text-left transition-opacity hover:opacity-80">
+      <RowIcon icon={icon} tone={destructive ? "destructive" : "primary"} />
+      <span className="min-w-0 flex-1">
+        <span className={`block text-15 font-medium ${destructive ? "text-danger" : "text-ink"}`}>{title}</span>
+        <span className="block text-13 text-ink-soft">{description}</span>
+      </span>
+      <HugeiconsIcon icon={ChevronRightIcon} size={18} strokeWidth={1.75} className="shrink-0 text-ink-soft" />
+    </button>
   );
 }
 
-const appearanceOptions: {
-  value: ThemeMode;
-  label: string;
-  icon: IconSvgElement;
-}[] = [
-  { value: "light", label: "Light", icon: Sun01Icon },
-  { value: "dark", label: "Dark", icon: MoonIcon },
-  { value: "system", label: "System", icon: ComputerIcon },
+const appearanceOptions: { value: ThemeMode; label: React.ReactNode }[] = [
+  { value: "light", label: <><HugeiconsIcon icon={Sun01Icon} size={16} strokeWidth={1.75} />Light</> },
+  { value: "dark", label: <><HugeiconsIcon icon={MoonIcon} size={16} strokeWidth={1.75} />Dark</> },
+  { value: "system", label: <><HugeiconsIcon icon={ComputerIcon} size={16} strokeWidth={1.75} />System</> },
+];
+
+const CHANNELS: { key: "notifyEmail" | "notifySms" | "notifyPush"; title: string; description: string }[] = [
+  { key: "notifyEmail", title: "Email", description: "Access requests and sign-in alerts" },
+  { key: "notifySms", title: "SMS", description: "Urgent things, like a new sign-in" },
+  { key: "notifyPush", title: "Push", description: "Alerts on this device" },
 ];
 
 export default function ProfilePage() {
@@ -114,17 +117,9 @@ export default function ProfilePage() {
     onSuccess: (data) => queryClient.setQueryData(["preferences"], data),
     onError: (e) => fireToast(errorMessage(e), "negative"),
   });
-  const emailNotify = prefs.data?.notifyEmail ?? false;
-  const smsNotify = prefs.data?.notifySms ?? false;
-  const pushNotify = prefs.data?.notifyPush ?? false;
-  const setEmailNotify = (v: boolean) => savePrefs.mutate({ notifyEmail: v });
-  const setSmsNotify = (v: boolean) => savePrefs.mutate({ notifySms: v });
-  const setPushNotify = (v: boolean) => savePrefs.mutate({ notifyPush: v });
 
   // Appearance
-  const [themeMode, setThemeModeState] = useState<ThemeMode>(() =>
-    getThemeMode(),
-  );
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => getThemeMode());
 
   // Security
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -160,231 +155,79 @@ export default function ProfilePage() {
     }
   }
 
-  const initial = user?.name?.charAt(0).toUpperCase() ?? "U";
+  const initials =
+    (user?.name ?? "")
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join("") || "K";
 
   return (
-    <div className="min-h-screen bg-background">
-      <TopBar title="Profile" subtitle="Manage your account and preferences" />
+    <div>
+      <TopBar title="Profile" subtitle="Your account and preferences" />
 
-      <main className="mx-auto max-w-3xl space-y-5 px-5 py-6">
-        <button
-          onClick={() => navigate("/dashboard/home")}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-          <span className="text-13">Back to Home</span>
-        </button>
+      <PageBody className="max-w-2xl">
+        <BackButton onClick={() => navigate("/dashboard/home")} label="Back to home" />
 
-        {/* Header */}
-        <section className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-lg font-semibold text-white">
-            {initial}
-          </div>
-          <div className="min-w-0">
-            <h2
-              style={fontDisplay}
-              className="truncate text-17 font-semibold text-foreground"
-            >
-              {user?.name ?? "User"}
-            </h2>
-            <p className="truncate text-13 text-muted-foreground">
-              {user?.email ?? ""}
-            </p>
-          </div>
+        {/* Hero: who this account belongs to */}
+        <section className="flex flex-col items-center text-center">
+          <span className="kv-display flex h-20 w-20 items-center justify-center rounded-full bg-brand-600 text-[28px] font-bold text-white dark:bg-brand-500">
+            {initials}
+          </span>
+          <h1 className="kv-display mt-4 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-32">
+            {user?.name ?? "Your profile"}
+          </h1>
+          {user?.email && <p className="mt-1 text-15 text-ink-soft">{user.email}</p>}
+          {user?.karevoId && (
+            <div className="mt-3 flex items-center gap-2">
+              <StatusBadge tone="brand">Karevo ID</StatusBadge>
+              <span className="kv-mono text-14 font-medium text-ink">{user.karevoId}</span>
+            </div>
+          )}
         </section>
 
-        {/* Notification settings */}
-        <SectionCard title="Notifications">
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <RowIcon icon={BellIcon} tone="primary" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  Email notifications
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  Receive updates via email
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={emailNotify}
+        <Panel title="Notifications" bodyClassName="divide-y divide-cloud">
+          {CHANNELS.map((c) => (
+            <SwitchRow
+              key={c.key}
+              title={c.title}
+              description={c.description}
+              checked={prefs.data?.[c.key] ?? false}
+              disabled={!prefs.data || savePrefs.isPending}
               onCheckedChange={(v) => {
-                setEmailNotify(v);
-                fireToast(
-                  v
-                    ? "Email notifications enabled"
-                    : "Email notifications disabled",
-                );
+                savePrefs.mutate({ [c.key]: v });
+                fireToast(`${c.title} notifications ${v ? "on" : "off"}`);
               }}
-              aria-label="Email notifications"
             />
-          </div>
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <RowIcon icon={BellIcon} tone="primary" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  SMS notifications
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  Receive updates via SMS
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={smsNotify}
-              onCheckedChange={(v) => {
-                setSmsNotify(v);
-                fireToast(
-                  v ? "SMS notifications enabled" : "SMS notifications disabled",
-                );
-              }}
-              aria-label="SMS notifications"
-            />
-          </div>
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <RowIcon icon={BellIcon} tone="primary" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  Push notifications
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  Receive in-app alerts
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={pushNotify}
-              onCheckedChange={(v) => {
-                setPushNotify(v);
-                fireToast(
-                  v
-                    ? "Push notifications enabled"
-                    : "Push notifications disabled",
-                );
-              }}
-              aria-label="Push notifications"
-            />
-          </div>
-        </SectionCard>
+          ))}
+        </Panel>
 
-        {/* Appearance */}
-        <SectionCard title="Appearance">
-          <div className="py-4">
-            <div className="grid grid-cols-3 gap-3">
-              {appearanceOptions.map((opt) => {
-                const active = themeMode === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleAppearanceChange(opt.value)}
-                    className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
-                      active
-                        ? "border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"
-                        : "border-border text-muted-foreground hover:bg-muted"
-                    }`}
-                  >
-                    <HugeiconsIcon icon={opt.icon} size={18} strokeWidth={1.75} />
-                    <span className="text-13 font-medium">{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </SectionCard>
+        <Panel title="Appearance" bodyClassName="pb-4 pt-3">
+          <Segmented
+            value={themeMode}
+            onChange={handleAppearanceChange}
+            options={appearanceOptions}
+            className="w-full [&>button]:flex-1 [&>button]:justify-center"
+          />
+        </Panel>
 
-        {/* Product tour */}
-        <SectionCard title="Getting started">
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <RowIcon icon={SparklesIcon} tone="primary" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  Product tour
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  Take a guided tour around the app
-                </p>
-              </div>
-            </div>
-            <Button variant="outline" size="sm" onClick={start}>
-              Start tour
-            </Button>
-          </div>
-        </SectionCard>
+        <Panel title="Security">
+          <LinkRow icon={Key01Icon} title="Password" description="Change the password you sign in with" onClick={() => setPasswordOpen(true)} />
+          <LinkRow icon={LaptopIcon} title="Signed-in devices" description="See where you're signed in, and sign out others" onClick={() => setSessionsOpen(true)} />
+          <LinkRow icon={SparklesIcon} title="Product tour" description="A quick walkthrough of the app" onClick={start} />
+        </Panel>
 
-        {/* Security */}
-        <SectionCard title="Security">
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <RowIcon icon={Key01Icon} tone="primary" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  Password
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  Change your account password
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPasswordOpen(true)}
-            >
-              Change password
-            </Button>
-          </div>
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <RowIcon icon={LaptopIcon} tone="primary" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  Active sessions
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  View devices signed in to your account
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSessionsOpen(true)}
-            >
-              View sessions
-            </Button>
-          </div>
-        </SectionCard>
-
-        {/* Danger zone */}
-        <SectionCard title="Danger zone">
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <RowIcon icon={UserRemove01Icon} tone="destructive" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  Deactivate account
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  Temporarily disable your account
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeactivateOpen(true)}
-              className="border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              Deactivate
-            </Button>
-          </div>
-        </SectionCard>
-      </main>
+        <Panel>
+          <LinkRow
+            icon={UserRemove01Icon}
+            title="Deactivate account"
+            description="Sign out everywhere and hide your profile from clinics"
+            onClick={() => setDeactivateOpen(true)}
+            destructive
+          />
+        </Panel>
+      </PageBody>
 
       {/* Change password modal */}
       <PasswordModal
@@ -402,7 +245,7 @@ export default function ProfilePage() {
       <SessionsModal
         open={sessionsOpen}
         onOpenChange={setSessionsOpen}
-        onSignedOut={(name) => fireToast(`Signed out ${name}`, "negative")}
+        onSignedOut={(name) => fireToast(`Signed out ${name}`)}
       />
 
       {/* Deactivate account dialog */}
@@ -422,8 +265,8 @@ export default function ProfilePage() {
               you. Your records are kept. Contact Karevo support to reactivate.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="space-y-1.5">
-            <label className="block text-12 font-medium text-muted-foreground">
+          <div className="space-y-1.5 pt-2">
+            <label className="block text-13 text-ink-soft">
               Enter your password to confirm
             </label>
             <Input
@@ -431,15 +274,16 @@ export default function ProfilePage() {
               autoComplete="current-password"
               value={deactivatePassword}
               onChange={(e) => setDeactivatePassword(e.target.value)}
+              aria-invalid={!!deactivateError}
             />
-            {deactivateError && <p className="text-12 text-destructive">{deactivateError}</p>}
+            {deactivateError && <p className="text-13 text-danger">{deactivateError}</p>}
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Keep my account</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeactivate}
               disabled={deactivating}
-              className="bg-muted text-foreground hover:bg-muted/70"
+              className="bg-danger-soft text-danger hover:bg-danger/15 dark:bg-danger-soft"
             >
               {deactivating ? "Deactivating…" : "Deactivate account"}
             </AlertDialogAction>
@@ -652,7 +496,7 @@ function SessionsModal({
                     {s.name}
                   </p>
                   {s.current && (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-10 font-medium text-primary">
+                    <span className="rounded-full bg-success-soft px-2 py-0.5 text-11 font-semibold uppercase tracking-wide text-success">
                       This device
                     </span>
                   )}
@@ -667,7 +511,7 @@ function SessionsModal({
               {!s.current && (
                 <button
                   onClick={() => signOut(s.id, s.name)}
-                  className="shrink-0 rounded-lg px-2.5 py-1.5 text-12 font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="shrink-0 rounded-full bg-muted px-3.5 py-1.5 text-13 font-semibold text-brand-700 hover:bg-cloud dark:text-brand-300"
                 >
                   Sign out
                 </button>

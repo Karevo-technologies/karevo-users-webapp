@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   FileValidationIcon,
@@ -11,6 +11,7 @@ import {
 import logoMark from "../../assets/logo-mark.png";
 import { Link, useLocation } from "react-router-dom";
 import { VisitQrModal } from "./VisitQrModal";
+import { MoreDrawer } from "./MoreDrawer";
 
 type NavItem = { label: string; href: string; icon: typeof Home01Icon };
 
@@ -28,8 +29,10 @@ const mobileLeft: NavItem[] = [
 ];
 const mobileRight: NavItem[] = [
   { label: "Consents", href: "/dashboard/consents", icon: FileValidationIcon },
-  { label: "More", href: "/dashboard/settings", icon: MoreHorizontalCircle01Icon },
 ];
+
+// Pages reached from the "More" drawer; the tab shows as active on any of them.
+const MORE_PATHS = ["/dashboard/settings", "/dashboard/profile", "/dashboard/security"];
 
 function isPathActive(pathname: string, href: string) {
   // The dashboard index (no trailing path) maps to Home.
@@ -37,30 +40,34 @@ function isPathActive(pathname: string, href: string) {
     return pathname === "/dashboard" || pathname === "/dashboard/" || pathname.startsWith("/dashboard/home");
   }
   if (href === "/dashboard/settings") {
-    // "More" also covers profile and security, which hang off settings.
-    return ["/dashboard/settings", "/dashboard/profile", "/dashboard/security"].some(
-      (p) => pathname === p || pathname.startsWith(p + "/"),
-    );
+    // Settings also covers profile and security, which hang off it.
+    return MORE_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
   }
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-function MobileTab({ item, active }: { item: NavItem; active: boolean }) {
+function TabFace({ icon, label, active }: { icon: typeof Home01Icon; label: string; active: boolean }) {
   return (
-    <Link
-      to={item.href}
-      aria-current={active ? "page" : undefined}
-      className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-11 font-semibold"
-    >
+    <>
       <span
         className={
           "flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200 " +
           (active ? "bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-300" : "text-ink-soft")
         }
       >
-        <HugeiconsIcon icon={item.icon} size={21} strokeWidth={active ? 2.2 : 1.7} />
+        <HugeiconsIcon icon={icon} size={21} strokeWidth={active ? 2.2 : 1.7} />
       </span>
-      <span className={active ? "text-brand-600 dark:text-brand-300" : "text-ink-soft"}>{item.label}</span>
+      <span className={active ? "text-brand-600 dark:text-brand-300" : "text-ink-soft"}>{label}</span>
+    </>
+  );
+}
+
+const tabClass = "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-11 font-semibold";
+
+function MobileTab({ item, active }: { item: NavItem; active: boolean }) {
+  return (
+    <Link to={item.href} aria-current={active ? "page" : undefined} className={tabClass}>
+      <TabFace icon={item.icon} label={item.label} active={active} />
     </Link>
   );
 }
@@ -68,6 +75,10 @@ function MobileTab({ item, active }: { item: NavItem; active: boolean }) {
 export default function Sidebar() {
   const { pathname } = useLocation();
   const [qrOpen, setQrOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreTabRef = useRef<HTMLButtonElement>(null);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  const onMorePage = isPathActive(pathname ?? "", "/dashboard/settings");
 
   return (
     <>
@@ -142,9 +153,23 @@ export default function Sidebar() {
           {mobileRight.map((item) => (
             <MobileTab key={item.href} item={item} active={isPathActive(pathname ?? "", item.href)} />
           ))}
+
+          {/* "More" opens a drawer instead of navigating */}
+          <button
+            ref={moreTabRef}
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            aria-current={onMorePage ? "page" : undefined}
+            className={tabClass}
+          >
+            <TabFace icon={MoreHorizontalCircle01Icon} label="More" active={moreOpen || onMorePage} />
+          </button>
         </nav>
       </div>
 
+      <MoreDrawer open={moreOpen} onClose={closeMore} returnFocusTo={moreTabRef} />
       {qrOpen && <VisitQrModal open onOpenChange={setQrOpen} />}
     </>
   );

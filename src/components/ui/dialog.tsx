@@ -36,15 +36,15 @@ export function DialogContent({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       {/* Glassmorphism backdrop */}
       <div
-        className="absolute inset-0 bg-slate-950/40 backdrop-blur-md dark:bg-slate-950/60"
+        className="absolute inset-0 bg-[#15122b]/40 dark:bg-black/60"
         aria-hidden="true"
       />
       <div
         className={cn(
-          "relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/20 bg-white/90 p-6 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-[color:var(--kv-card-bg)]/90",
+          "relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-card p-6 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-6",
           className,
         )}
         {...props}
@@ -62,7 +62,7 @@ export function DialogHeader({
   return (
     <div
       className={cn(
-        "flex flex-col space-y-2 text-center sm:text-left",
+        "flex flex-col space-y-2 text-left",
         className,
       )}
       {...props}
@@ -77,7 +77,7 @@ export function DialogFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+        "mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         className,
       )}
       {...props}
@@ -92,7 +92,7 @@ export function DialogTitle({
   return (
     <div
       className={cn(
-        "text-lg font-semibold leading-none tracking-tight",
+        "kv-display text-xl font-bold leading-tight tracking-tight text-ink",
         className,
       )}
       {...props}
@@ -106,7 +106,7 @@ export function DialogDescription({
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <div
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-15 leading-relaxed text-ink-soft", className)}
       {...props}
     />
   );

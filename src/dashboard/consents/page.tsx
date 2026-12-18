@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, CATEGORY_LABEL, timeAgo, type ConsentView, type Page } from "@/lib/api";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { type IconSvgElement } from "@hugeicons/react";
 import {
   Building02Icon,
   LandmarkIcon,
@@ -9,20 +9,24 @@ import {
   SecurityCheckIcon,
   HourglassIcon,
   HistoryIcon,
-  CheckIcon,
-  Cancel01Icon,
   ShieldMinusIcon,
-  ChevronRightIcon,
-  CalendarClockIcon,
-  Target01Icon,
 } from "@hugeicons/core-free-icons";
-import { StatCard } from "../_components/StatCard";
 import { Toast } from "../_components/Toast";
 import { useToast } from "../_components/use-toast";
 import TopBar from "../_components/topbar";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { SkeletonRow } from "../../components/ui/skeleton";
+import {
+  Avatar,
+  EmptyState,
+  InfoRow,
+  ListRow,
+  PageBody,
+  Panel,
+  PillButton,
+  Segmented,
+  StatusBadge,
+  type Tone,
+} from "../_components/kit";
 import {
   Dialog,
   DialogContent,
@@ -43,23 +47,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 /* ---------------------------------------------------------------------- */
-/* Fonts + palette                                                        */
-/* ---------------------------------------------------------------------- */
-/* Display: Space Grotesk (used for org names + modal titles)             */
-/* Body: Inter                                                            */
-/* Utility/ledger: ui-monospace (timestamps, durations, scope tags)       */
-/* Palette: blue as primary, soft blue/gray for pending, neutral gray for */
-/* decline/revoke — matching the home page blue + white principle.        */
-
-const fontDisplay = {
-  fontFamily: "'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif",
-};
-const fontMono = {
-  fontFamily: "ui-monospace, SFMono-Regular, 'JetBrains Mono', monospace",
-};
-
-/* ---------------------------------------------------------------------- */
-/* Types                                                                   */
+/* Types + mapping                                                         */
 /* ---------------------------------------------------------------------- */
 
 type OrgKind = "hospital" | "insurer" | "pharmacy";
@@ -96,10 +84,6 @@ interface HistoryConsent {
   resolvedAt: string;
   note: string;
 }
-
-/* ---------------------------------------------------------------------- */
-/* Data                                                                    */
-/* ---------------------------------------------------------------------- */
 
 const ORG_ICON: Record<OrgKind, IconSvgElement> = {
   hospital: Building02Icon,
@@ -140,7 +124,7 @@ function toActive(c: ConsentView): ActiveConsent {
 const HISTORY_NOTE: Record<HistoryStatus, string> = {
   declined: "You declined this request.",
   revoked: "You revoked this access early.",
-  expired: "Access period ended automatically.",
+  expired: "Access ended automatically when the time ran out.",
 };
 
 function toHistory(c: ConsentView): HistoryConsent {
@@ -161,42 +145,29 @@ function useConsentTab<T>(status: "pending" | "active" | "history", map: (c: Con
   return { items: (q.data?.data ?? []).map(map), isLoading: q.isLoading };
 }
 
-const DURATION_OPTIONS = [7, 30, 90];
+const DURATION_OPTIONS = ["7", "30", "90"] as const;
+
+const HISTORY_LABEL: Record<HistoryStatus, string> = {
+  expired: "Expired",
+  revoked: "Revoked",
+  declined: "Declined",
+};
+const HISTORY_TONE: Record<HistoryStatus, Tone> = {
+  expired: "neutral",
+  revoked: "neutral",
+  declined: "danger",
+};
 
 /* ---------------------------------------------------------------------- */
 /* Small building blocks                                                  */
 /* ---------------------------------------------------------------------- */
 
-function OrgIcon({
-  kind,
-  tone = "primary",
-}: {
-  kind: OrgKind;
-  tone?: "primary" | "muted";
-}) {
-  const icon = ORG_ICON[kind] || Building02Icon;
-  const tones: Record<"primary" | "muted", string> = {
-    primary: "bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300",
-    muted: "bg-muted text-muted-foreground",
-  };
-  return (
-    <div
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}
-    >
-      <HugeiconsIcon icon={icon} size={19} strokeWidth={1.75} />
-    </div>
-  );
-}
-
+/** Read-only chips: outlined pills. */
 function ScopeChips({ scope }: { scope: string[] }) {
   return (
-    <div className="mt-2.5 flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1.5">
       {scope.map((s) => (
-        <span
-          key={s}
-          style={fontMono}
-          className="rounded-md bg-muted px-2 py-1 text-10 font-medium uppercase tracking-wide text-muted-foreground"
-        >
+        <span key={s} className="rounded-full border border-cloud px-3 py-1 text-13 text-ink">
           {s}
         </span>
       ))}
@@ -204,48 +175,33 @@ function ScopeChips({ scope }: { scope: string[] }) {
   );
 }
 
-/* Signature element: a countdown ring instead of a flat bar. It literally
-   visualises the thing that makes health-data consent different from a
-   normal permission toggle: it decays on its own, on a clock the person
-   set when they didn't fully decide it, and they can always cut it early */
-function CountdownRing({
-  daysLeft,
-  totalDays,
-  size = 44,
-}: {
-  daysLeft: number;
-  totalDays: number;
-  size?: number;
-}) {
-  const pct = Math.max(0, Math.min(1, daysLeft / totalDays));
+function isCritical(daysLeft: number, totalDays: number) {
+  return daysLeft <= Math.max(3, totalDays * 0.15);
+}
+
+/* Access decays on its own clock; the ring shows how much is left.
+   Brand colour normally, warning colour when it is about to run out. */
+function CountdownRing({ daysLeft, totalDays, size = 44 }: { daysLeft: number; totalDays: number; size?: number }) {
+  const pct = Math.max(0, Math.min(1, daysLeft / Math.max(1, totalDays)));
   const r = (size - 6) / 2;
   const c = 2 * Math.PI * r;
-  const critical = daysLeft <= Math.max(3, totalDays * 0.15);
-  const warning = !critical && daysLeft <= totalDays * 0.3;
-  const color = critical ? "#1d4ed8" : warning ? "#2563eb" : "#3B00C5";
+  const tone = isCritical(daysLeft, totalDays) ? "text-warning" : "text-brand-600 dark:text-brand-300";
 
   return (
     <div
-      className="relative shrink-0"
+      className={`relative shrink-0 ${tone}`}
       style={{ width: size, height: size }}
       role="img"
       aria-label={`${daysLeft} of ${totalDays} days remaining`}
     >
       <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-cloud" strokeWidth="3" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#e7e5e4"
-          strokeWidth="3"
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
+          stroke="currentColor"
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={c}
@@ -253,28 +209,12 @@ function CountdownRing({
           style={{ transition: "stroke-dashoffset 700ms ease" }}
         />
       </svg>
-      <div
-        className="absolute inset-0 flex items-center justify-center text-11 font-semibold"
-        style={{ color, ...fontMono }}
-      >
-        {daysLeft}d
-      </div>
+      <div className="absolute inset-0 flex items-center justify-center text-11 font-semibold tabular-nums">{daysLeft}d</div>
     </div>
   );
 }
 
-function EmptyState({ icon, label }: { icon: IconSvgElement; label: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border py-14 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-        <HugeiconsIcon icon={icon} size={20} strokeWidth={1.5} />
-      </div>
-      <p className="max-w-[240px] text-13 text-muted-foreground">{label}</p>
-    </div>
-  );
-}
-
-function PendingCard({
+function PendingRow({
   item,
   onOpenApprove,
   onOpenDecline,
@@ -284,150 +224,32 @@ function PendingCard({
   onOpenDecline: (item: PendingConsent) => void;
 }) {
   return (
-    <div className="flex gap-3.5 rounded-2xl border border-border bg-card p-4 sm:p-5">
-      <OrgIcon kind={item.kind} tone="primary" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <p className="truncate text-14 font-medium text-foreground">
-            {item.org}
+    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <Avatar icon={ORG_ICON[item.kind]} tone="brand" />
+        <div className="min-w-0">
+          <p className="truncate text-15 font-medium text-ink">{item.org}</p>
+          <p className="truncate text-13 text-ink-soft">{item.scope.join(", ")}</p>
+          <p className="mt-0.5 text-12 text-ink-soft tabular-nums">
+            Asked {item.requestedAt} · for {item.requestedDays} days
           </p>
-          <Badge className="shrink-0 border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400">
-            Pending
-          </Badge>
         </div>
-        <p
-          style={fontMono}
-          className="mt-0.5 text-11 text-muted-foreground"
-        >
-          Requested {item.requestedAt} · asking for {item.requestedDays} days
-        </p>
-        <ScopeChips scope={item.scope} />
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex">
-          <Button
-            size="sm"
-            onClick={() => onOpenApprove(item)}
-            className="gap-1.5 rounded-full bg-brand-600 hover:bg-brand-700"
-          >
-            <HugeiconsIcon icon={CheckIcon} size={14} strokeWidth={2.25} />
-            Review
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onOpenDecline(item)}
-            className="gap-1.5 rounded-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2.25} />
-            Decline
-          </Button>
-        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+        <PillButton variant="secondary" size="sm" onClick={() => onOpenDecline(item)}>
+          Decline
+        </PillButton>
+        <PillButton size="sm" onClick={() => onOpenApprove(item)}>
+          Review
+        </PillButton>
       </div>
     </div>
   );
 }
 
-function ActiveCard({
-  item,
-  onOpenDetails,
-  onOpenRevoke,
-}: {
-  item: ActiveConsent;
-  onOpenDetails: (item: ActiveConsent) => void;
-  onOpenRevoke: (item: ActiveConsent) => void;
-}) {
-  return (
-    <div className="flex gap-3.5 rounded-2xl border border-border bg-card p-4 sm:p-5">
-      <OrgIcon kind={item.kind} tone="primary" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <button
-            onClick={() => onOpenDetails(item)}
-            className="truncate text-left text-14 font-medium text-foreground hover:underline underline-offset-2"
-          >
-            {item.org}
-          </button>
-          <CountdownRing daysLeft={item.daysLeft} totalDays={item.totalDays} />
-        </div>
-        <p
-          style={fontMono}
-          className="mt-0.5 text-11 text-muted-foreground"
-        >
-          Granted {item.grantedAt}
-        </p>
-        <ScopeChips scope={item.scope} />
-        <div className="mt-3 flex gap-2">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onOpenDetails(item)}
-            className="gap-1 text-muted-foreground hover:bg-muted"
-          >
-            Details
-            <HugeiconsIcon icon={ChevronRightIcon} size={14} />
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onOpenRevoke(item)}
-            className="gap-1.5 border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <HugeiconsIcon icon={ShieldMinusIcon} size={14} strokeWidth={2} />
-            Revoke access
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const HISTORY_BADGE: Record<HistoryStatus, string> = {
-  expired: "border-border bg-muted text-muted-foreground",
-  revoked: "border-border bg-muted text-muted-foreground",
-  declined:
-    "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400",
-};
-const HISTORY_LABEL: Record<HistoryStatus, string> = {
-  expired: "Expired",
-  revoked: "Revoked",
-  declined: "Declined",
-};
-
-function HistoryCard({
-  item,
-  onOpenDetails,
-}: {
-  item: HistoryConsent;
-  onOpenDetails: (item: HistoryConsent) => void;
-}) {
-  return (
-    <button
-      onClick={() => onOpenDetails(item)}
-      className="flex w-full gap-3.5 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:bg-muted/60 sm:p-5"
-    >
-      <OrgIcon kind={item.kind} tone="muted" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <p className="truncate text-14 font-medium text-muted-foreground">
-            {item.org}
-          </p>
-          <Badge
-            variant="outline"
-            className={`shrink-0 ${HISTORY_BADGE[item.status]}`}
-          >
-            {HISTORY_LABEL[item.status]}
-          </Badge>
-        </div>
-        <p
-          style={fontMono}
-          className="mt-0.5 text-11 text-muted-foreground"
-        >
-          {HISTORY_LABEL[item.status]} {item.resolvedAt}
-        </p>
-        <ScopeChips scope={item.scope} />
-      </div>
-    </button>
-  );
-}
+/* ---------------------------------------------------------------------- */
+/* Dialogs                                                                 */
+/* ---------------------------------------------------------------------- */
 
 function ApproveModal({
   item,
@@ -440,159 +262,89 @@ function ApproveModal({
   onOpenChange: (open: boolean) => void;
   onConfirm: (item: PendingConsent, days: number) => void;
 }) {
-  const [days, setDays] = useState(30);
-
-  useEffect(() => {
-    if (item) setDays(item.requestedDays);
-  }, [item]);
+  // Remounted per request (see `key` where it's rendered), so this starts at what they asked for.
+  const [days, setDays] = useState(item?.requestedDays ?? 30);
 
   if (!item) return null;
 
+  const options = DURATION_OPTIONS.map((d) => ({ value: d, label: `${d} days` }));
+  const asked = String(item.requestedDays);
+  if (!options.some((o) => o.value === asked)) {
+    options.push({ value: asked as (typeof DURATION_OPTIONS)[number], label: `${asked} days` });
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[420px]">
+      <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <div className="mb-1 flex items-center gap-3">
-            <OrgIcon kind={item.kind} tone="primary" />
-            <DialogTitle style={fontDisplay} className="text-18">
-              {item.org}
-            </DialogTitle>
-          </div>
-          <DialogDescription className="text-left text-13 leading-relaxed">
-            {item.purpose}
-          </DialogDescription>
+          <Avatar icon={ORG_ICON[item.kind]} tone="brand" className="h-12 w-12" />
+          <DialogTitle>{item.org} wants to see your records</DialogTitle>
+          <DialogDescription>{item.purpose}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-1">
+        <div className="space-y-5 py-4">
           <div>
-            <p className="mb-2 text-12 font-medium text-muted-foreground">
-              They're requesting access to
-            </p>
+            <p className="mb-2 text-13 text-ink-soft">They're asking for</p>
             <ScopeChips scope={item.scope} />
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-12 font-medium text-muted-foreground">
-              <HugeiconsIcon icon={CalendarClockIcon} size={13} />
-              Grant access for
+            <p className="mb-2 text-13 text-ink-soft">Share for</p>
+            <Segmented
+              value={String(days) as (typeof DURATION_OPTIONS)[number]}
+              onChange={(v) => setDays(Number(v))}
+              options={options}
+              className="w-full [&>button]:flex-1 [&>button]:justify-center"
+            />
+            <p className="mt-2 text-13 text-ink-soft">
+              {days === item.requestedDays
+                ? `That's what they asked for. Access ends on its own after ${days} days.`
+                : `They asked for ${item.requestedDays} days. You're giving ${days}.`}
             </p>
-            <div className="flex gap-2">
-              {DURATION_OPTIONS.map((d) => (
-                <button
-                  key={d}
-                  onClick={() => setDays(d)}
-                  style={fontMono}
-                  className={`flex-1 rounded-lg border py-2 text-13 font-medium transition-colors ${
-                    days === d
-                      ? "border-brand-600 bg-brand-600 text-white"
-                      : "border-border text-muted-foreground hover:border-muted-foreground"
-                  }`}
-                >
-                  {d} days
-                </button>
-              ))}
-            </div>
-            {days !== item.requestedDays && (
-              <p className="mt-2 text-11 text-muted-foreground">
-                They asked for {item.requestedDays} days — you're granting{" "}
-                {days}.
-              </p>
-            )}
           </div>
 
-          <p className="rounded-lg bg-muted px-3 py-2 text-11 leading-relaxed text-muted-foreground">
-            You can revoke this at any time before it expires. They'll be
-            notified once you approve.
-          </p>
+          <p className="text-13 text-ink-soft">You can revoke access at any time. They'll be told once you approve.</p>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            className="border-border"
-          >
+        <DialogFooter>
+          <PillButton variant="secondary" size="lg" onClick={() => onOpenChange(false)}>
             Cancel
-          </Button>
-          <Button
-            onClick={() => onConfirm(item, days)}
-            className="gap-1.5 bg-brand-600 hover:bg-brand-700"
-          >
-            <HugeiconsIcon icon={CheckIcon} size={14} strokeWidth={2.25} />
-            Grant {days}-day access
-          </Button>
+          </PillButton>
+          <PillButton size="lg" onClick={() => onConfirm(item, days)}>
+            Share for {days} days
+          </PillButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-function DeclineDialog({
-  item,
+function ConfirmDialog({
   open,
   onOpenChange,
+  title,
+  description,
+  confirmLabel,
   onConfirm,
 }: {
-  item: PendingConsent | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (item: PendingConsent) => void;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
 }) {
-  if (!item) return null;
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Decline {item.org}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            They won't get access to {item.scope.join(", ").toLowerCase()}. They
-            can send a new request later if needed.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => onConfirm(item)}
-            className="bg-muted text-foreground hover:bg-muted/70"
-          >
-            Decline request
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-function RevokeDialog({
-  item,
-  open,
-  onOpenChange,
-  onConfirm,
-}: {
-  item: ActiveConsent | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: (item: ActiveConsent) => void;
-}) {
-  if (!item) return null;
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Revoke access for {item.org}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            They'll immediately lose access to{" "}
-            {item.scope.join(", ").toLowerCase()}. This can't be undone — they'd
-            need to send a new request.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => onConfirm(item)}
-            className="bg-muted text-foreground hover:bg-muted/70"
-          >
-            Revoke access
+          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-danger-soft text-danger hover:bg-danger/15 dark:bg-danger-soft dark:hover:bg-danger/20">
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -615,86 +367,67 @@ function DetailsModal({
 }) {
   if (!item) return null;
   const isActive = !("status" in item);
-  const detailText = isActive ? item.purpose : item.note;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[420px]">
+      <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <div className="mb-1 flex items-center gap-3">
-            <OrgIcon kind={item.kind} tone={isActive ? "primary" : "muted"} />
-            <DialogTitle style={fontDisplay} className="text-18">
-              {item.org}
-            </DialogTitle>
-          </div>
+          <Avatar icon={ORG_ICON[item.kind]} tone={isActive ? "brand" : "neutral"} className="h-12 w-12" />
+          <DialogTitle>{item.org}</DialogTitle>
+          <DialogDescription>{isActive ? item.purpose : item.note}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-1">
-          <div>
-            <p className="mb-1.5 flex items-center gap-1.5 text-12 font-medium text-muted-foreground">
-              <HugeiconsIcon icon={Target01Icon} size={13} />
-              Purpose
-            </p>
-            <p className="text-13 leading-relaxed text-muted-foreground">
-              {detailText}
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-2 text-12 font-medium text-muted-foreground">
-              Data shared
-            </p>
+        <div className="py-3">
+          <div className="py-3">
+            <p className="mb-2 text-13 text-ink-soft">Data shared</p>
             <ScopeChips scope={item.scope} />
           </div>
-
-          {isActive ? (
-            <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2.5">
-              <div>
-                <p className="text-12 font-medium text-muted-foreground">
-                  Time remaining
-                </p>
-                <p
-                  style={fontMono}
-                  className="text-11 text-muted-foreground"
-                >
-                  Granted {item.grantedAt} · {item.totalDays}-day term
-                </p>
-              </div>
-              <CountdownRing
-                daysLeft={item.daysLeft}
-                totalDays={item.totalDays}
-                size={40}
+          <div className="divide-y divide-cloud border-t border-cloud">
+            {isActive ? (
+              <>
+                <InfoRow
+                  label="Time left"
+                  value={
+                    <span className="flex items-center justify-end gap-3">
+                      <span className="tabular-nums">
+                        {item.daysLeft} of {item.totalDays} days
+                      </span>
+                      <CountdownRing daysLeft={item.daysLeft} totalDays={item.totalDays} size={36} />
+                    </span>
+                  }
+                />
+                <InfoRow label="Granted" value={item.grantedAt} />
+              </>
+            ) : (
+              <InfoRow
+                label="Status"
+                value={
+                  <span className="flex items-center justify-end gap-2">
+                    <StatusBadge tone={HISTORY_TONE[item.status]}>{HISTORY_LABEL[item.status]}</StatusBadge>
+                    <span className="text-13 text-ink-soft">{item.resolvedAt}</span>
+                  </span>
+                }
               />
-            </div>
-          ) : (
-            <div className="rounded-lg bg-muted px-3 py-2.5">
-              <p className="text-12 font-medium text-muted-foreground">
-                {HISTORY_LABEL[item.status]} {item.resolvedAt}
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            className="border-border"
-          >
+        <DialogFooter>
+          <PillButton variant="secondary" size="lg" onClick={() => onOpenChange(false)}>
             Close
-          </Button>
+          </PillButton>
           {isActive && (
-            <Button
+            <PillButton
+              variant="danger"
+              size="lg"
+              icon={ShieldMinusIcon}
               onClick={() => {
                 onOpenChange(false);
                 onOpenRevoke(item);
               }}
-              variant="outline"
-              className="gap-1.5 border-border text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <HugeiconsIcon icon={ShieldMinusIcon} size={14} />
               Revoke access
-            </Button>
+            </PillButton>
           )}
         </DialogFooter>
       </DialogContent>
@@ -702,19 +435,24 @@ function DetailsModal({
   );
 }
 
+/* ---------------------------------------------------------------------- */
+/* Page                                                                    */
+/* ---------------------------------------------------------------------- */
+
+type TabKey = "pending" | "active" | "history";
+
 export default function ConsentsPage() {
-  const [activeTab, setActiveTab] = useState("pending");
-  const { items: pending } = useConsentTab("pending", toPending);
-  const { items: active } = useConsentTab("active", toActive);
-  const { items: history } = useConsentTab("history", toHistory);
+  const [activeTab, setActiveTab] = useState<TabKey>("pending");
+  const pendingQ = useConsentTab("pending", toPending);
+  const activeQ = useConsentTab("active", toActive);
+  const historyQ = useConsentTab("history", toHistory);
+  const pending = pendingQ.items;
+  const active = activeQ.items;
+  const history = historyQ.items;
   const queryClient = useQueryClient();
 
-  const [approveTarget, setApproveTarget] = useState<PendingConsent | null>(
-    null,
-  );
-  const [declineTarget, setDeclineTarget] = useState<PendingConsent | null>(
-    null,
-  );
+  const [approveTarget, setApproveTarget] = useState<PendingConsent | null>(null);
+  const [declineTarget, setDeclineTarget] = useState<PendingConsent | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<ActiveConsent | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<DetailsItem | null>(null);
 
@@ -740,7 +478,7 @@ export default function ConsentsPage() {
       {
         onSuccess: () => {
           setActiveTab("active");
-          fireToast(`Approved ${item.org} for ${days} days`, "positive");
+          fireToast(`${item.org} can see your records for ${days} days`, "positive");
         },
       },
     );
@@ -753,7 +491,7 @@ export default function ConsentsPage() {
       {
         onSuccess: () => {
           setActiveTab("history");
-          fireToast(`Declined ${item.org}`, "negative");
+          fireToast(`Declined ${item.org}'s request`, "positive");
         },
       },
     );
@@ -767,121 +505,134 @@ export default function ConsentsPage() {
       {
         onSuccess: () => {
           setActiveTab("history");
-          fireToast(`Revoked access for ${item.org}`, "negative");
+          fireToast(`${item.org} can no longer see your records`, "positive");
         },
       },
     );
   }
 
+  const tabs: { value: TabKey; label: string }[] = [
+    { value: "pending", label: `Pending · ${pending.length}` },
+    { value: "active", label: `Active · ${active.length}` },
+    { value: "history", label: `History · ${history.length}` },
+  ];
+
+  const loadingRows = Array.from({ length: 3 }, (_, i) => <SkeletonRow key={i} className="py-3.5" />);
+
   return (
-    <div className="min-h-screen bg-background">
-      <TopBar
-        title="Consents"
-        subtitle="Manage who can see your health records, and for how long"
-      />
+    <div>
+      <TopBar title="Consents" subtitle="Who can see your health records, and for how long" />
 
-      <main className="mx-auto max-w-4xl space-y-6 px-5 py-6">
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard
-            icon={HourglassIcon}
-            count={pending.length}
-            label="Pending"
-            tone="pending"
-          />
-          <StatCard
-            icon={SecurityCheckIcon}
-            count={active.length}
-            label="Active"
-            tone="approved"
-          />
-          <StatCard
-            icon={HistoryIcon}
-            count={history.length}
-            label="Past"
-            tone="neutral"
-          />
-        </div>
+      <PageBody className="max-w-4xl">
+        <Segmented value={activeTab} onChange={setActiveTab} options={tabs} className="max-w-full overflow-x-auto" />
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
-            <TabsTrigger value="pending">Pending ({pending.length})</TabsTrigger>
-            <TabsTrigger value="active">Active ({active.length})</TabsTrigger>
-            <TabsTrigger value="history">History ({history.length})</TabsTrigger>
-          </TabsList>
+        {activeTab === "pending" && (
+          <Panel title="Waiting for you" description="Approve only what you're comfortable sharing. You can change your mind later.">
+            {pendingQ.isLoading
+              ? loadingRows
+              : pending.length === 0
+                ? (
+                  <EmptyState
+                    icon={HourglassIcon}
+                    title="Nothing to review"
+                    body="When a hospital, lab or insurer asks to see your records, the request shows up here."
+                  />
+                )
+                : pending.map((item) => (
+                  <PendingRow key={item.id} item={item} onOpenApprove={setApproveTarget} onOpenDecline={setDeclineTarget} />
+                ))}
+          </Panel>
+        )}
 
-          <TabsContent value="pending" className="space-y-3">
-            {pending.length === 0 ? (
-              <EmptyState
-                icon={HourglassIcon}
-                label="No pending requests right now."
-              />
-            ) : (
-              pending.map((item) => (
-                <PendingCard
-                  key={item.id}
-                  item={item}
-                  onOpenApprove={setApproveTarget}
-                  onOpenDecline={setDeclineTarget}
-                />
-              ))
-            )}
-          </TabsContent>
+        {activeTab === "active" && (
+          <Panel title="Can see your records" description="Access ends on its own when the time runs out.">
+            {activeQ.isLoading
+              ? loadingRows
+              : active.length === 0
+                ? (
+                  <EmptyState
+                    icon={SecurityCheckIcon}
+                    title="No one has access"
+                    body="Organisations you approve appear here until their access ends."
+                  />
+                )
+                : active.map((item) => (
+                  <ListRow
+                    key={item.id}
+                    onClick={() => setDetailsTarget(item)}
+                    avatar={<Avatar icon={ORG_ICON[item.kind]} tone="brand" />}
+                    title={item.org}
+                    detail={item.scope.join(", ")}
+                    meta={`Granted ${item.grantedAt}`}
+                    trailing={
+                      <>
+                        {isCritical(item.daysLeft, item.totalDays) && (
+                          <StatusBadge tone="warning" className="hidden sm:inline-flex">
+                            Ends soon
+                          </StatusBadge>
+                        )}
+                        <CountdownRing daysLeft={item.daysLeft} totalDays={item.totalDays} />
+                      </>
+                    }
+                  />
+                ))}
+          </Panel>
+        )}
 
-          <TabsContent value="active" className="space-y-3">
-            {active.length === 0 ? (
-              <EmptyState
-                icon={SecurityCheckIcon}
-                label="You haven't granted anyone access yet."
-              />
-            ) : (
-              active.map((item) => (
-                <ActiveCard
-                  key={item.id}
-                  item={item}
-                  onOpenDetails={setDetailsTarget}
-                  onOpenRevoke={setRevokeTarget}
-                />
-              ))
-            )}
-          </TabsContent>
-
-          <TabsContent value="history" className="space-y-3">
-            {history.length === 0 ? (
-              <EmptyState
-                icon={HistoryIcon}
-                label="Expired, declined, and revoked consents will show up here."
-              />
-            ) : (
-              history.map((item) => (
-                <HistoryCard
-                  key={item.id}
-                  item={item}
-                  onOpenDetails={setDetailsTarget}
-                />
-              ))
-            )}
-          </TabsContent>
-        </Tabs>
-      </main>
+        {activeTab === "history" && (
+          <Panel title="Past requests">
+            {historyQ.isLoading
+              ? loadingRows
+              : history.length === 0
+                ? (
+                  <EmptyState
+                    icon={HistoryIcon}
+                    title="No history yet"
+                    body="Requests you decline, access you revoke and access that runs out all end up here."
+                  />
+                )
+                : history.map((item) => (
+                  <ListRow
+                    key={item.id}
+                    onClick={() => setDetailsTarget(item)}
+                    avatar={<Avatar icon={ORG_ICON[item.kind]} />}
+                    title={item.org}
+                    detail={item.scope.join(", ")}
+                    meta={`${HISTORY_LABEL[item.status]} ${item.resolvedAt}`}
+                    trailing={<StatusBadge tone={HISTORY_TONE[item.status]}>{HISTORY_LABEL[item.status]}</StatusBadge>}
+                  />
+                ))}
+          </Panel>
+        )}
+      </PageBody>
 
       <ApproveModal
+        key={approveTarget?.id ?? "none"}
         item={approveTarget}
         open={!!approveTarget}
         onOpenChange={(o) => !o && setApproveTarget(null)}
         onConfirm={handleApprove}
       />
-      <DeclineDialog
-        item={declineTarget}
-        open={!!declineTarget}
-        onOpenChange={(o) => !o && setDeclineTarget(null)}
-        onConfirm={handleDecline}
-      />
-      <RevokeDialog
-        item={revokeTarget}
-        open={!!revokeTarget}
-        onOpenChange={(o) => !o && setRevokeTarget(null)}
-        onConfirm={handleRevoke}
-      />
+      {declineTarget && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setDeclineTarget(null)}
+          title={`Decline ${declineTarget.org}?`}
+          description={`They won't see your ${declineTarget.scope.join(", ").toLowerCase()}. They can send a new request later.`}
+          confirmLabel="Decline request"
+          onConfirm={() => handleDecline(declineTarget)}
+        />
+      )}
+      {revokeTarget && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setRevokeTarget(null)}
+          title={`Revoke access for ${revokeTarget.org}?`}
+          description={`They lose access to your ${revokeTarget.scope.join(", ").toLowerCase()} right away. To see them again, they'd have to send a new request.`}
+          confirmLabel="Revoke access"
+          onConfirm={() => handleRevoke(revokeTarget)}
+        />
+      )}
       <DetailsModal
         item={detailsTarget}
         open={!!detailsTarget}
@@ -893,4 +644,3 @@ export default function ConsentsPage() {
     </div>
   );
 }
-

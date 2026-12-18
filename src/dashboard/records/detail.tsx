@@ -1,88 +1,12 @@
-import { useNavigate, useParams, Link } from "react-router-dom";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import {
-  ArrowLeft01Icon,
-  DropletIcon,
-  VaccineIcon,
-  PillIcon,
-  File01Icon,
-  CalendarClockIcon,
-  Clock01Icon,
-  LockIcon,
-  Building02Icon,
-} from "@hugeicons/core-free-icons";
+import { useNavigate, useParams } from "react-router-dom";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { File01Icon, LockIcon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
-import { api, type RecordView } from "@/lib/api";
-
-const fontDisplay = {
-  fontFamily: "'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif",
-};
-const fontMono = {
-  fontFamily: "ui-monospace, SFMono-Regular, 'JetBrains Mono', monospace",
-};
-
-const TYPE_ICON: Record<string, IconSvgElement> = {
-  "Blood Test Result": DropletIcon,
-  "Vaccination History": VaccineIcon,
-  Prescription: PillIcon,
-};
-
-function iconForType(type: string): IconSvgElement {
-  return TYPE_ICON[type] || File01Icon;
-}
-
-function formatDate(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString("en-NG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function formatDateTime(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("en-NG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function Field({
-  icon,
-  label,
-  value,
-  mono = false,
-}: {
-  icon: IconSvgElement;
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.75} />
-      </div>
-      <div className="min-w-0">
-        <p className="text-11 font-medium uppercase tracking-wide text-muted-foreground">
-          {label}
-        </p>
-        <p
-          style={mono ? fontMono : undefined}
-          className="mt-0.5 text-14 text-foreground"
-        >
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
+import { api, CATEGORY_LABEL, type RecordView } from "@/lib/api";
+import TopBar from "../_components/topbar";
+import { Skeleton } from "../../components/ui/skeleton";
+import { BackButton, EmptyState, InfoRow, PageBody, Panel, PillButton, StatusBadge } from "../_components/kit";
+import { formatRecordDate, formatRecordDateTime, iconForRecordType } from "./record-meta";
 
 export default function RecordDetailPage() {
   const navigate = useNavigate();
@@ -93,143 +17,79 @@ export default function RecordDetailPage() {
     enabled: !!recordId,
     retry: false,
   });
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-[color:var(--kv-brand)]" aria-label="Loading" />
-      </div>
-    );
-  }
-
-  if (!record) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="border-b border-border bg-card">
-          <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-5">
-            <button
-              onClick={() => navigate("/dashboard/records")}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
-            >
-              <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-            </button>
-            <h1
-              style={fontDisplay}
-              className="text-18 font-semibold text-foreground"
-            >
-              Record not found
-            </h1>
-          </div>
-        </header>
-        <main className="mx-auto max-w-3xl px-5 py-10 text-center">
-          <p className="text-13 text-muted-foreground">
-            This record doesn't exist or may have been removed.
-          </p>
-          <Link
-            to="/dashboard/records"
-            className="mt-3 inline-block text-13 font-semibold text-brand-600 hover:underline dark:text-brand-400"
-          >
-            Back to My Health Records
-          </Link>
-        </main>
-      </div>
-    );
-  }
-
-  const icon = iconForType(record.type);
+  const back = () => navigate("/dashboard/records");
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-5">
-          <button
-            onClick={() => navigate("/dashboard/records")}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-          </button>
-          <div>
-            <h1
-              style={fontDisplay}
-              className="text-18 font-semibold text-foreground"
-            >
-              Record Details
-            </h1>
-            <p className="text-13 text-muted-foreground">
-              Full details for this health record
-            </p>
-          </div>
-        </div>
-      </header>
+    <div>
+      <TopBar title="Record" subtitle="View only" />
 
-      <main className="mx-auto max-w-3xl space-y-5 px-5 py-6">
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 dark:bg-brand-950 dark:text-brand-300 dark:ring-brand-900">
-              <HugeiconsIcon icon={icon} size={22} strokeWidth={1.75} />
-            </div>
-            <div className="min-w-0">
-              <p
-                style={fontDisplay}
-                className="truncate text-18 font-semibold text-foreground"
-              >
+      <PageBody className="max-w-3xl">
+        <BackButton onClick={back} label="Back to records" />
+
+        {isLoading ? (
+          <div className="space-y-4">
+            <Skeleton className="mx-auto h-20 w-20 rounded-full" />
+            <Skeleton className="mx-auto h-7 w-56 rounded-full" />
+            <Skeleton className="h-48 rounded-[28px]" />
+          </div>
+        ) : !record ? (
+          <Panel>
+            <EmptyState
+              icon={File01Icon}
+              title="Record not found"
+              body="This record doesn't exist, or it's no longer shared with your Karevo ID."
+              action={
+                <PillButton variant="secondary" onClick={back}>
+                  Back to records
+                </PillButton>
+              }
+            />
+          </Panel>
+        ) : (
+          <>
+            {/* Hero: what this is and who sent it */}
+            <section className="flex flex-col items-center text-center">
+              <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+                <HugeiconsIcon icon={iconForRecordType(record.type)} size={34} strokeWidth={1.6} />
+              </span>
+              <p className="mt-4 text-15 text-ink-soft">{record.issuedBy.name}</p>
+              <h1 className="kv-display mt-1 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-32">
                 {record.type}
-              </p>
-              <p style={fontMono} className="mt-0.5 text-11 text-muted-foreground">
-                Reference {record.id.toUpperCase()}
-              </p>
+              </h1>
+              <p className="mt-2 text-14 text-ink-soft tabular-nums">Issued {formatRecordDate(record.issuedDate)}</p>
+            </section>
+
+            <Panel title="Details">
+              <InfoRow label="Issued by" value={record.issuedBy.name} />
+              <InfoRow label="Category" value={<StatusBadge tone="brand">{CATEGORY_LABEL[record.category] ?? record.category}</StatusBadge>} />
+              <InfoRow label="Date issued" value={<span className="tabular-nums">{formatRecordDate(record.issuedDate)}</span>} />
+              <InfoRow label="Received" value={<span className="tabular-nums">{formatRecordDateTime(record.receivedAt)}</span>} />
+              <InfoRow label="Reference" value={<span className="kv-mono text-13">{record.id.toUpperCase()}</span>} />
+            </Panel>
+
+            <Panel title="Summary" bodyClassName="pb-4 pt-2">
+              <p className="text-15 leading-relaxed text-ink">{record.summary}</p>
+            </Panel>
+
+            {record.details && (
+              <Panel title="Full details" bodyClassName="pb-4 pt-2">
+                <p className="whitespace-pre-line text-15 leading-relaxed text-ink">{record.details}</p>
+              </Panel>
+            )}
+
+            {/* Info row: one quiet fact, not a warning */}
+            <div className="flex items-center gap-4 px-1">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-ink-soft">
+                <HugeiconsIcon icon={LockIcon} size={18} strokeWidth={1.75} />
+              </span>
+              <div>
+                <p className="text-13 text-ink-soft">View only</p>
+                <p className="text-15 text-ink">Only the sender can change this record.</p>
+              </div>
             </div>
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field icon={Building02Icon} label="Issued by" value={record.issuedBy.name} />
-            <Field
-              icon={CalendarClockIcon}
-              label="Date issued"
-              value={formatDate(record.issuedDate)}
-            />
-            <Field
-              icon={Clock01Icon}
-              label="Received into your profile"
-              value={formatDateTime(record.receivedAt)}
-              mono
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 style={fontDisplay} className="text-15 font-semibold text-foreground">
-            Summary
-          </h2>
-          <p className="mt-2 text-13 leading-relaxed text-muted-foreground">
-            {record.summary}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 style={fontDisplay} className="text-15 font-semibold text-foreground">
-            Full Details
-          </h2>
-          <p className="mt-2 text-13 leading-relaxed text-foreground">
-            {record.details}
-          </p>
-        </div>
-
-        <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-card px-4 py-3.5">
-          <HugeiconsIcon
-            icon={LockIcon}
-            size={14}
-            strokeWidth={2}
-            className="mt-0.5 shrink-0 text-muted-foreground"
-          />
-          <div>
-            <p className="text-12 font-semibold text-foreground">View Only</p>
-            <p className="mt-0.5 text-11 leading-relaxed text-muted-foreground">
-              This record cannot be edited or downloaded.
-            </p>
-          </div>
-        </div>
-      </main>
+          </>
+        )}
+      </PageBody>
     </div>
   );
 }

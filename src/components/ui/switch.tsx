@@ -32,17 +32,17 @@ export function Switch({
         onCheckedChange?.(next);
       }}
       className={
-        "relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 " +
+        "relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 " +
         (isChecked
-          ? "border-brand-600 bg-brand-600"
-          : "border-border bg-paper/40") +
-        (disabled ? " opacity-50 cursor-not-allowed" : " hover:bg-paper/60")
+          ? "bg-brand-600 dark:bg-brand-500"
+          : "bg-cloud") +
+        (disabled ? " opacity-50 cursor-not-allowed" : "")
       }
     >
       <span
         className={
-          "inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform duration-200 " +
-          (isChecked ? "translate-x-5 bg-white" : "translate-x-1 bg-ink")
+          "inline-block h-6 w-6 transform rounded-full bg-white shadow-[0_2px_6px_rgba(21,18,43,0.2)] transition-transform duration-200 " +
+          (isChecked ? "translate-x-[22px]" : "translate-x-0.5")
         }
       />
     </button>
