@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, errorMessage, timeAgo, type PreferencesView, type SessionView } from "../../lib/api";
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
@@ -7,7 +9,6 @@ import {
   MoonIcon,
   ComputerIcon,
   SparklesIcon,
-  SecurityCheckIcon,
   Key01Icon,
   LaptopIcon,
   UserRemove01Icon,
@@ -98,13 +99,27 @@ const appearanceOptions: {
 
 export default function ProfilePage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { start } = useTour();
+  const queryClient = useQueryClient();
 
-  // Notification settings
-  const [emailNotify, setEmailNotify] = useState(true);
-  const [smsNotify, setSmsNotify] = useState(false);
-  const [pushNotify, setPushNotify] = useState(true);
+  // Notification settings (saved to the account)
+  const prefs = useQuery({
+    queryKey: ["preferences"],
+    queryFn: () => api<PreferencesView>("/me/preferences"),
+  });
+  const savePrefs = useMutation({
+    mutationFn: (patch: Partial<PreferencesView>) =>
+      api<PreferencesView>("/me/preferences", { method: "PATCH", body: patch }),
+    onSuccess: (data) => queryClient.setQueryData(["preferences"], data),
+    onError: (e) => fireToast(errorMessage(e), "negative"),
+  });
+  const emailNotify = prefs.data?.notifyEmail ?? false;
+  const smsNotify = prefs.data?.notifySms ?? false;
+  const pushNotify = prefs.data?.notifyPush ?? false;
+  const setEmailNotify = (v: boolean) => savePrefs.mutate({ notifyEmail: v });
+  const setSmsNotify = (v: boolean) => savePrefs.mutate({ notifySms: v });
+  const setPushNotify = (v: boolean) => savePrefs.mutate({ notifyPush: v });
 
   // Appearance
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() =>
@@ -112,10 +127,12 @@ export default function ProfilePage() {
   );
 
   // Security
-  const [twoFactor, setTwoFactor] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deactivatePassword, setDeactivatePassword] = useState("");
+  const [deactivateError, setDeactivateError] = useState("");
+  const [deactivating, setDeactivating] = useState(false);
 
   const { toast, fireToast } = useToast();
 
@@ -125,9 +142,22 @@ export default function ProfilePage() {
     fireToast(`Appearance set to ${value}`);
   }
 
-  function handleDeactivate() {
-    setDeactivateOpen(false);
-    fireToast("Account deactivated.", "negative");
+  async function handleDeactivate(e: { preventDefault: () => void }) {
+    e.preventDefault(); // keep the dialog open until the request finishes
+    if (!deactivatePassword) return setDeactivateError("Enter your password to confirm.");
+    setDeactivating(true);
+    setDeactivateError("");
+    try {
+      await api("/me/deactivate", { method: "POST", body: { password: deactivatePassword } });
+      setDeactivateOpen(false);
+      queryClient.clear();
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setDeactivateError(errorMessage(err));
+    } finally {
+      setDeactivating(false);
+    }
   }
 
   const initial = user?.name?.charAt(0).toUpperCase() ?? "U";
@@ -290,31 +320,6 @@ export default function ProfilePage() {
         <SectionCard title="Security">
           <div className="flex items-center justify-between py-4">
             <div className="flex items-center gap-3">
-              <RowIcon icon={SecurityCheckIcon} tone="primary" />
-              <div>
-                <p className="text-14 font-medium text-foreground">
-                  Two-factor authentication
-                </p>
-                <p className="text-12 text-muted-foreground">
-                  Add an extra layer of security to your account
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={twoFactor}
-              onCheckedChange={(v) => {
-                setTwoFactor(v);
-                fireToast(
-                  v
-                    ? "Two-factor authentication enabled"
-                    : "Two-factor authentication disabled",
-                );
-              }}
-              aria-label="Two-factor authentication"
-            />
-          </div>
-          <div className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
               <RowIcon icon={Key01Icon} tone="primary" />
               <div>
                 <p className="text-14 font-medium text-foreground">
@@ -385,9 +390,11 @@ export default function ProfilePage() {
       <PasswordModal
         open={passwordOpen}
         onOpenChange={setPasswordOpen}
-        onConfirm={() => {
+        onConfirm={async (currentPassword, newPassword) => {
+          await api("/me/password", { method: "PUT", body: { currentPassword, newPassword } });
           setPasswordOpen(false);
-          fireToast("Password changed successfully");
+          fireToast("Password changed. Other devices were signed out.");
+          queryClient.invalidateQueries({ queryKey: ["sessions"] });
         }}
       />
 
@@ -399,22 +406,42 @@ export default function ProfilePage() {
       />
 
       {/* Deactivate account dialog */}
-      <AlertDialog open={deactivateOpen} onOpenChange={setDeactivateOpen}>
+      <AlertDialog
+        open={deactivateOpen}
+        onOpenChange={(o) => {
+          setDeactivateOpen(o);
+          setDeactivatePassword("");
+          setDeactivateError("");
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Deactivate your account?</AlertDialogTitle>
             <AlertDialogDescription>
-              You'll be signed out and your profile won't be visible until you
-              reactivate. Your data stays intact.
+              You'll be signed out everywhere and clinics won't be able to find
+              you. Your records are kept. Contact Karevo support to reactivate.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <label className="block text-12 font-medium text-muted-foreground">
+              Enter your password to confirm
+            </label>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={deactivatePassword}
+              onChange={(e) => setDeactivatePassword(e.target.value)}
+            />
+            {deactivateError && <p className="text-12 text-destructive">{deactivateError}</p>}
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeactivate}
+              disabled={deactivating}
               className="bg-muted text-foreground hover:bg-muted/70"
             >
-              Deactivate account
+              {deactivating ? "Deactivating…" : "Deactivate account"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -435,20 +462,31 @@ function PasswordModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
+  onConfirm: (currentPassword: string, newPassword: string) => Promise<void>;
 }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit() {
-    if (current.length < 6) return setError("Enter your current password.");
-    if (next.length < 6) return setError("New password must be 6+ characters.");
+  async function handleSubmit() {
+    if (!current) return setError("Enter your current password.");
+    if (next.length < 8) return setError("New password must be at least 8 characters.");
     if (next !== confirm) return setError("Passwords don't match.");
     setError("");
-    onConfirm();
+    setSaving(true);
+    try {
+      await onConfirm(current, next);
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
   }
 
   const type = show ? "text" : "password";
@@ -529,9 +567,10 @@ function PasswordModal({
           </Button>
           <Button
             onClick={handleSubmit}
+            disabled={saving}
             className="bg-blue-600 hover:bg-blue-700"
           >
-            Save new password
+            {saving ? "Saving…" : "Save new password"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -550,29 +589,6 @@ type Session = {
   current: boolean;
 };
 
-const initialSessions: Session[] = [
-  {
-    id: "s1",
-    name: "iPhone 14 Pro",
-    detail: "Lagos, NG",
-    lastActive: "Active now",
-    current: true,
-  },
-  {
-    id: "s2",
-    name: "Chrome on Windows",
-    detail: "Abuja, NG",
-    lastActive: "3 days ago",
-    current: false,
-  },
-  {
-    id: "s3",
-    name: "Safari on iPad",
-    detail: "Lagos, NG",
-    lastActive: "2 weeks ago",
-    current: false,
-  },
-];
 
 function SessionsModal({
   open,
@@ -583,11 +599,30 @@ function SessionsModal({
   onOpenChange: (open: boolean) => void;
   onSignedOut: (name: string) => void;
 }) {
-  const [sessions, setSessions] = useState<Session[]>(initialSessions);
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["sessions"],
+    queryFn: () => api<SessionView[]>("/me/sessions"),
+    enabled: open,
+  });
+  const sessions: Session[] = (query.data ?? []).map((s) => ({
+    id: s.id,
+    name: s.deviceName,
+    detail: [s.detail, s.location].filter(Boolean).join(" · "),
+    lastActive: s.current ? "Active now" : timeAgo(s.lastActiveAt),
+    current: s.current,
+  }));
+  const [error, setError] = useState("");
 
-  function signOut(id: string, name: string) {
-    setSessions((prev) => prev.filter((s) => s.id !== id));
-    onSignedOut(name);
+  async function signOut(id: string, name: string) {
+    setError("");
+    try {
+      await api(`/me/sessions/${id}`, { method: "DELETE" });
+      queryClient.invalidateQueries({ queryKey: ["sessions"] });
+      onSignedOut(name);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
   }
 
   return (
@@ -605,6 +640,8 @@ function SessionsModal({
           </DialogDescription>
         </DialogHeader>
 
+        {query.isLoading && <p className="py-3 text-13 text-muted-foreground">Loading…</p>}
+        {error && <p className="text-12 text-destructive">{error}</p>}
         <div className="divide-y divide-border">
           {sessions.map((s) => (
             <div key={s.id} className="flex items-center gap-3 py-3">

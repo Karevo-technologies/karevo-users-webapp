@@ -11,7 +11,8 @@ import {
   LockIcon,
   Building02Icon,
 } from "@hugeicons/core-free-icons";
-import { mockPatientRecords } from "./mockPatientRecords";
+import { useQuery } from "@tanstack/react-query";
+import { api, type RecordView } from "@/lib/api";
 
 const fontDisplay = {
   fontFamily: "'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif",
@@ -86,7 +87,20 @@ function Field({
 export default function RecordDetailPage() {
   const navigate = useNavigate();
   const { recordId } = useParams<{ recordId: string }>();
-  const record = mockPatientRecords.find((r) => r.id === recordId);
+  const { data: record, isLoading } = useQuery({
+    queryKey: ["record", recordId],
+    queryFn: () => api<RecordView>(`/records/${recordId}`),
+    enabled: !!recordId,
+    retry: false,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-[color:var(--kv-brand)]" aria-label="Loading" />
+      </div>
+    );
+  }
 
   if (!record) {
     return (
@@ -168,7 +182,7 @@ export default function RecordDetailPage() {
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field icon={Building02Icon} label="Issued by" value={record.issuedBy} />
+            <Field icon={Building02Icon} label="Issued by" value={record.issuedBy.name} />
             <Field
               icon={CalendarClockIcon}
               label="Date issued"

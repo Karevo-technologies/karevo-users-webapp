@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, CATEGORY_LABEL, timeAgo, type ConsentView, type Page } from "@/lib/api";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   Building02Icon,
@@ -105,71 +107,59 @@ const ORG_ICON: Record<OrgKind, IconSvgElement> = {
   pharmacy: PillIcon,
 };
 
-const initialPending: PendingConsent[] = [
-  {
-    id: "p1",
-    org: "Lagos University Teaching Hospital",
-    kind: "hospital",
-    scope: ["Lab results", "Immunization records"],
-    requestedAt: "2 hours ago",
-    requestedDays: 30,
-    purpose:
-      "To review your recent lab results ahead of your consultation on Aug 4.",
-  },
-  {
-    id: "p2",
-    org: "AXA Mansard Health Insurance",
-    kind: "insurer",
-    scope: ["Full medical history"],
-    requestedAt: "Yesterday",
-    requestedDays: 90,
-    purpose: "To assess your claim under policy #AXM-22841.",
-  },
-];
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-const initialActive: ActiveConsent[] = [
-  {
-    id: "a1",
-    org: "Reddington Hospital",
-    kind: "hospital",
-    scope: ["Consultation notes", "Prescriptions"],
-    grantedAt: "12 days ago",
-    totalDays: 30,
-    daysLeft: 18,
-    purpose: "Ongoing care for ENT follow-up treatment.",
-  },
-  {
-    id: "a2",
-    org: "Wellu Diagnostics",
-    kind: "hospital",
-    scope: ["Lab results"],
-    grantedAt: "40 days ago",
-    totalDays: 45,
-    daysLeft: 5,
-    purpose: "Quarterly diagnostic panel results.",
-  },
-];
+function uiKind(kind: ConsentView["org"]["kind"]): OrgKind {
+  return kind === "insurer" ? "insurer" : kind === "pharmacy" ? "pharmacy" : "hospital";
+}
 
-const initialHistory: HistoryConsent[] = [
-  {
-    id: "h1",
-    org: "St. Nicholas Hospital",
-    kind: "hospital",
-    scope: ["Vaccination records"],
-    status: "expired",
-    resolvedAt: "3 weeks ago",
-    note: "Access period ended automatically. No action was taken by St. Nicholas Hospital after expiry.",
-  },
-  {
-    id: "h2",
-    org: "HealthPlus Pharmacy",
-    kind: "pharmacy",
-    scope: ["Prescription history"],
-    status: "revoked",
-    resolvedAt: "2 months ago",
-    note: "You revoked this access early.",
-  },
-];
+function base(c: ConsentView) {
+  return {
+    id: c.id,
+    org: c.org.name,
+    kind: uiKind(c.org.kind),
+    scope: c.scope.map((s) => CATEGORY_LABEL[s] ?? s),
+    purpose: c.purpose,
+  };
+}
+
+function toPending(c: ConsentView): PendingConsent {
+  return { ...base(c), requestedAt: timeAgo(c.requestedAt), requestedDays: c.requestedDays };
+}
+
+function toActive(c: ConsentView): ActiveConsent {
+  const left = c.expiresAt ? Math.max(0, Math.ceil((new Date(c.expiresAt).getTime() - Date.now()) / DAY_MS)) : 0;
+  return {
+    ...base(c),
+    grantedAt: timeAgo(c.grantedAt),
+    totalDays: c.grantedDays ?? c.requestedDays,
+    daysLeft: left,
+  };
+}
+
+const HISTORY_NOTE: Record<HistoryStatus, string> = {
+  declined: "You declined this request.",
+  revoked: "You revoked this access early.",
+  expired: "Access period ended automatically.",
+};
+
+function toHistory(c: ConsentView): HistoryConsent {
+  const status = (c.status === "active" ? "expired" : c.status) as HistoryStatus;
+  return {
+    ...base(c),
+    status,
+    resolvedAt: timeAgo(c.resolvedAt ?? c.expiresAt),
+    note: c.note || HISTORY_NOTE[status],
+  };
+}
+
+function useConsentTab<T>(status: "pending" | "active" | "history", map: (c: ConsentView) => T) {
+  const q = useQuery({
+    queryKey: ["consents", status],
+    queryFn: () => api<Page<ConsentView>>("/consents", { query: { status, limit: 100 } }),
+  });
+  return { items: (q.data?.data ?? []).map(map), isLoading: q.isLoading };
+}
 
 const DURATION_OPTIONS = [7, 30, 90];
 
@@ -714,9 +704,10 @@ function DetailsModal({
 
 export default function ConsentsPage() {
   const [activeTab, setActiveTab] = useState("pending");
-  const [pending, setPending] = useState<PendingConsent[]>(initialPending);
-  const [active, setActive] = useState<ActiveConsent[]>(initialActive);
-  const [history, setHistory] = useState<HistoryConsent[]>(initialHistory);
+  const { items: pending } = useConsentTab("pending", toPending);
+  const { items: active } = useConsentTab("active", toActive);
+  const { items: history } = useConsentTab("history", toHistory);
+  const queryClient = useQueryClient();
 
   const [approveTarget, setApproveTarget] = useState<PendingConsent | null>(
     null,
@@ -729,52 +720,57 @@ export default function ConsentsPage() {
 
   const { toast, fireToast } = useToast();
 
+  const action = useMutation({
+    mutationFn: (v: { id: string; verb: "approve" | "decline" | "revoke"; days?: number }) =>
+      api<ConsentView>(`/consents/${v.id}/${v.verb}`, {
+        method: "POST",
+        body: v.verb === "approve" ? { days: v.days } : {},
+      }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["consents"] });
+      queryClient.invalidateQueries({ queryKey: ["summary"] });
+    },
+    onError: (err: Error) => fireToast(err.message, "negative"),
+  });
+
   function handleApprove(item: PendingConsent, days: number) {
-    setPending((prev) => prev.filter((p) => p.id !== item.id));
-    setActive((prev) => [
-      {
-        ...item,
-        grantedAt: "Just now",
-        totalDays: days,
-        daysLeft: days,
-      },
-      ...prev,
-    ]);
     setApproveTarget(null);
-    setActiveTab("active");
-    fireToast(`Approved ${item.org} for ${days} days`, "positive");
+    action.mutate(
+      { id: item.id, verb: "approve", days },
+      {
+        onSuccess: () => {
+          setActiveTab("active");
+          fireToast(`Approved ${item.org} for ${days} days`, "positive");
+        },
+      },
+    );
   }
 
   function handleDecline(item: PendingConsent) {
-    setPending((prev) => prev.filter((p) => p.id !== item.id));
-    setHistory((prev) => [
-      {
-        ...item,
-        status: "declined",
-        resolvedAt: "just now",
-        note: "You declined this request.",
-      },
-      ...prev,
-    ]);
     setDeclineTarget(null);
-    setActiveTab("history");
-    fireToast(`Declined ${item.org}`, "negative");
+    action.mutate(
+      { id: item.id, verb: "decline" },
+      {
+        onSuccess: () => {
+          setActiveTab("history");
+          fireToast(`Declined ${item.org}`, "negative");
+        },
+      },
+    );
   }
 
   function handleRevoke(item: ActiveConsent) {
-    setActive((prev) => prev.filter((a) => a.id !== item.id));
-    setHistory((prev) => [
-      {
-        ...item,
-        status: "revoked",
-        resolvedAt: "just now",
-        note: "You revoked this access early.",
-      },
-      ...prev,
-    ]);
     setRevokeTarget(null);
-    setActiveTab("history");
-    fireToast(`Revoked access for ${item.org}`, "negative");
+    setDetailsTarget(null);
+    action.mutate(
+      { id: item.id, verb: "revoke" },
+      {
+        onSuccess: () => {
+          setActiveTab("history");
+          fireToast(`Revoked access for ${item.org}`, "negative");
+        },
+      },
+    );
   }
 
   return (

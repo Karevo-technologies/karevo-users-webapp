@@ -57,12 +57,13 @@ export function KarevoIdCard() {
 
   const [firstName, ...rest] = (user?.name ?? "Karevo User").split(" ");
   const lastName = rest.join(" ") || "—";
+  const karevoId = user?.karevoId ?? "—";
 
   const fields = [
     { label: "First Name", value: firstName.toUpperCase() },
     { label: "Last Name", value: lastName.toUpperCase() },
-    { label: "Karevo ID", value: "KV-2847-9931" },
-    { label: "Status", value: "Verified" },
+    { label: "Karevo ID", value: karevoId },
+    { label: "Status", value: user?.ninStatus === "verified" ? "Verified" : user?.ninStatus === "failed" ? "Unverified" : "Pending" },
   ];
 
   return (
@@ -134,7 +135,7 @@ export function KarevoIdCard() {
                     <div className="kv-mono text-8 uppercase tracking-[0.14em] text-white/45">
                       Karevo ID
                     </div>
-                    <div className="kv-mono text-10 font-medium text-white">KV-2847-9931</div>
+                    <div className="kv-mono text-10 font-medium text-white">{karevoId}</div>
                   </div>
                   <div className="text-right">
                     <div className="kv-mono text-8 uppercase tracking-[0.14em] text-white/45">
@@ -176,7 +177,7 @@ export function KarevoIdCard() {
                     })}
                   </div>
                 </div>
-                <div className="kv-mono text-10 font-medium text-white">KV-2847-9931</div>
+                <div className="kv-mono text-10 font-medium text-white">{karevoId}</div>
                 <p className="kv-body max-w-[220px] text-center text-8 leading-snug text-white/45">
                   Property of Karevo Health Systems. If found, please return to the nearest partner clinic.
                 </p>

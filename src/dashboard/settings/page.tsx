@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, errorMessage, timeAgo, type PreferencesView, type SessionView } from "../../lib/api";
+import { useAuth } from "../../context/AuthContext";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity01Icon,
   BellIcon,
   Link01Icon,
-  WifiOff01Icon,
   Key01Icon,
   SmartPhone01Icon,
   Clock01Icon,
@@ -55,29 +57,17 @@ const fontMono = {
   fontFamily: "ui-monospace, SFMono-Regular, 'JetBrains Mono', monospace",
 };
 
-const initialDevices = [
-  {
-    id: "d1",
-    name: "iPhone 14 Pro",
-    detail: "Lagos, NG",
-    lastActive: "Active now",
-    current: true,
-  },
-  {
-    id: "d2",
-    name: "Chrome on Windows",
-    detail: "Abuja, NG",
-    lastActive: "3 days ago",
-    current: false,
-  },
-  {
-    id: "d3",
-    name: "Safari on iPad",
-    detail: "Lagos, NG",
-    lastActive: "2 weeks ago",
-    current: false,
-  },
-];
+type Device = { id: string; name: string; detail: string; lastActive: string; current: boolean };
+
+function toDevice(s: SessionView): Device {
+  return {
+    id: s.id,
+    name: s.deviceName,
+    detail: [s.detail, s.location].filter(Boolean).join(" · "),
+    lastActive: s.current ? "Active now" : timeAgo(s.lastActiveAt),
+    current: s.current,
+  };
+}
 
 /* ---------------------------------------------------------------------- */
 /* Small building blocks                                                  */
@@ -207,9 +197,12 @@ function PinModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
+  onConfirm: (body: { currentPin?: string; password?: string; newPin: string }) => Promise<void>;
 }) {
   const [current, setCurrent] = useState("");
+  const [firstPin, setFirstPin] = useState(false);
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPins, setShowPins] = useState(false);
@@ -222,15 +215,26 @@ function PinModal({
       setConfirm("");
       setError("");
       setShowPins(false);
+      setPassword("");
+      setSaving(false);
     }
   }, [open]);
 
-  function handleSubmit() {
-    if (current.length < 4) return setError("Enter your current pin.");
+  async function handleSubmit() {
+    if (firstPin ? !password : current.length < 4) {
+      return setError(firstPin ? "Enter your account password." : "Enter your current pin.");
+    }
     if (next.length !== 4) return setError("Your new pin must be 4 digits.");
     if (next !== confirm) return setError("New pins don't match.");
     setError("");
-    onConfirm();
+    setSaving(true);
+    try {
+      await onConfirm(firstPin ? { password, newPin: next } : { currentPin: current, newPin: next });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
   }
 
   const type = showPins ? "text" : "password";
@@ -251,20 +255,44 @@ function PinModal({
         </DialogHeader>
 
         <div className="space-y-3 py-1">
-          <div>
-            <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
-              Current pin
-            </label>
-            <Input
-              type={type}
-              inputMode="numeric"
-              maxLength={4}
-              value={current}
-              onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ""))}
-              className="tracking-[0.3em]"
-              style={fontMono}
-            />
-          </div>
+          {firstPin ? (
+            <div>
+              <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
+                Account password
+              </label>
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+          ) : (
+            <div>
+              <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
+                Current pin
+              </label>
+              <Input
+                type={type}
+                inputMode="numeric"
+                maxLength={4}
+                value={current}
+                onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ""))}
+                className="tracking-[0.3em]"
+                style={fontMono}
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setFirstPin((v) => !v);
+              setError("");
+            }}
+            className="text-12 font-medium text-primary hover:underline"
+          >
+            {firstPin ? "I already have a pin" : "Haven't set a pin yet? Use your password"}
+          </button>
           <div>
             <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
               New pin
@@ -325,9 +353,10 @@ function PinModal({
           </Button>
           <Button
             onClick={handleSubmit}
+            disabled={saving}
             className="bg-blue-600 hover:bg-blue-700"
           >
-            Save new pin
+            {saving ? "Saving…" : "Save new pin"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -339,8 +368,8 @@ function DeviceRow({
   device,
   onRequestRemove,
 }: {
-  device: any;
-  onRequestRemove: (device: any) => void;
+  device: Device;
+  onRequestRemove: (device: Device) => void;
 }) {
   return (
     <div className="flex items-center gap-3 py-3">
@@ -389,8 +418,8 @@ function DevicesModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  devices: any[];
-  onRequestRemove: (device: any) => void;
+  devices: Device[];
+  onRequestRemove: (device: Device) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -437,10 +466,10 @@ function RemoveDeviceDialog({
   onOpenChange,
   onConfirm,
 }: {
-  device: any;
+  device: Device | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (device: any) => void;
+  onConfirm: (device: Device) => void;
 }) {
   if (!device) return null;
   return (
@@ -449,8 +478,8 @@ function RemoveDeviceDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {device.name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This device will be signed out immediately and will need your pin
-            to sign back in.
+            That device will be signed out straight away. Signing back in there
+            will need your email, NIN and password.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -492,10 +521,9 @@ function ResetDeviceDialog({
             <AlertDialogTitle>Reset this device?</AlertDialogTitle>
           </div>
           <AlertDialogDescription>
-            This permanently deletes all K-ID data stored on this device,
-            including your linked IDs and offline records. Your account itself
-            isn't deleted — you can sign back in on any device. This can't be
-            undone.
+            This signs you out and clears everything Karevo saved in this
+            browser. Your account and records aren't affected: you can sign
+            back in on any device.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -518,7 +546,7 @@ function ResetDeviceDialog({
             onClick={onConfirm}
             className="bg-muted text-foreground hover:bg-muted/70 disabled:opacity-40"
           >
-            Delete all data on this device
+            Reset and sign out
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -689,14 +717,23 @@ function TermsOfServiceModal({
 
 export default function SettingsPage() {
   const navigate = useNavigate();
-  const [autoSignOut] = useState(true);
-  const [autoSignOutMinutes] = useState(5);
-
-  const [devices, setDevices] = useState(initialDevices);
+  const queryClient = useQueryClient();
+  const { logout } = useAuth();
+  const sessions = useQuery({
+    queryKey: ["sessions"],
+    queryFn: () => api<SessionView[]>("/me/sessions"),
+  });
+  const prefs = useQuery({
+    queryKey: ["preferences"],
+    queryFn: () => api<PreferencesView>("/me/preferences"),
+  });
+  const devices = (sessions.data ?? []).map(toDevice);
+  const autoSignOutMinutes = prefs.data?.autoSignOutMinutes ?? 0;
+  const autoSignOut = autoSignOutMinutes > 0;
 
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [devicesModalOpen, setDevicesModalOpen] = useState(false);
-  const [removeDeviceTarget, setRemoveDeviceTarget] = useState<any>(null);
+  const [removeDeviceTarget, setRemoveDeviceTarget] = useState<Device | null>(null);
   const [resetDeviceOpen, setResetDeviceOpen] = useState(false);
 
   // Legal modals
@@ -705,28 +742,45 @@ export default function SettingsPage() {
 
   const { toast, fireToast } = useToast();
 
-  function handleRemoveDevice(device: any) {
-    setDevices((prev) => prev.filter((d: any) => d.id !== device.id));
+  const removeSession = useMutation({
+    mutationFn: (device: Device) => api(`/me/sessions/${device.id}`, { method: "DELETE" }),
+    onSuccess: (_d, device) => {
+      fireToast(`Signed out ${device.name}`, "negative");
+      queryClient.invalidateQueries({ queryKey: ["sessions"] });
+    },
+    onError: (e) => fireToast(errorMessage(e), "negative"),
+  });
+
+  function handleRemoveDevice(device: Device) {
     setRemoveDeviceTarget(null);
-    fireToast(`Removed ${device.name}`, "negative");
+    removeSession.mutate(device);
   }
 
-  function handlePinUpdated() {
+  async function handlePinUpdated(body: { currentPin?: string; password?: string; newPin: string }) {
+    await api("/me/pin", { method: "PUT", body });
     setPinModalOpen(false);
     fireToast("Pin updated");
   }
 
-  function handleResetDevice() {
+  async function handleResetDevice() {
     setResetDeviceOpen(false);
-    fireToast("Device reset. All local data was deleted.", "negative");
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch {
+      /* storage may be blocked */
+    }
+    queryClient.clear();
+    await logout();
+    navigate("/login", { replace: true });
   }
 
   const accountRows = [
     {
       type: "link",
       icon: Activity01Icon,
-      title: "Integrity Index",
-      description: "View your identity trust score",
+      title: "Security & activity",
+      description: "Your integrity score and recent account activity",
       onClick: () => navigate("/dashboard/security"),
     },
     {
@@ -743,13 +797,6 @@ export default function SettingsPage() {
       description: "View connected identity documents",
       onClick: () => navigate("/dashboard/settings/linked-ids"),
     },
-    {
-      type: "link",
-      icon: WifiOff01Icon,
-      title: "Offline Data Sharing",
-      description: "Enable offline access to your health records",
-      onClick: () => navigate("/dashboard/settings/offline-sharing"),
-    },
   ];
 
   const securityRows = [
@@ -758,14 +805,16 @@ export default function SettingsPage() {
       icon: Clock01Icon,
       title: "Auto sign-out",
       description: "Automatically sign out after inactivity",
-      value: autoSignOut ? `${autoSignOutMinutes} min` : "Off",
+      value: prefs.data ? (autoSignOut ? `${autoSignOutMinutes} min` : "Off") : "…",
     },
     {
       type: "link",
       icon: SmartPhone01Icon,
       title: "Devices",
       description: "Manage devices that have access to your account",
-      value: `${devices.filter((d) => !d.current).length} other device${devices.filter((d) => !d.current).length !== 1 ? "s" : ""}`,
+      value: sessions.data
+        ? `${devices.filter((d) => !d.current).length} other device${devices.filter((d) => !d.current).length !== 1 ? "s" : ""}`
+        : "…",
       onClick: () => setDevicesModalOpen(true),
     },
     {

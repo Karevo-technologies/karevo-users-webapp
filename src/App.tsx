@@ -32,9 +32,17 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, initializing } = useAuth();
   // Kept for now to avoid changing behavior unexpectedly in layout.
   const [activeTab] = useState<DashboardTabKey>("home");
+
+  if (initializing) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-[color:var(--kv-brand)]" aria-label="Loading" />
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
@@ -199,6 +207,7 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }

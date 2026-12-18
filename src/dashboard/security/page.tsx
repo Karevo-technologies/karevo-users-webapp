@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { api, timeAgo, type ActivityView, type IntegrityView, type Page } from "../../lib/api";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -35,52 +36,34 @@ const EVENT_COLOR: Record<ActivityLog["kind"], string> = {
   auth: "#8B5CF6",
 };
 
-// Overall protection score shown in the seal emblem
-const PROTECTION_SCORE = 92;
 
 export default function SafeguardPage() {
-  const [loading, setLoading] = useState(true);
-  const [activity, setActivity] = useState<ActivityLog[]>([]);
-
-  // Simulate premium asynchronous skeleton pipeline fetch
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setActivity([
-        {
-          id: "1",
-          event: "New Share Code Generated",
-          device: "iPhone 15 Pro",
-          location: "Lagos, NG",
-          time: "12 mins ago",
-          kind: "create",
-        },
-        {
-          id: "2",
-          event: "Consent Granted (LUTH)",
-          device: "Chrome · macOS",
-          location: "Lagos, NG",
-          time: "2 hours ago",
-          kind: "consent",
-        },
-        {
-          id: "3",
-          event: "Account Login Authorized",
-          device: "Safari · iOS",
-          location: "Abuja, NG",
-          time: "Yesterday",
-          kind: "auth",
-        },
-      ]);
-      setLoading(false);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
+  const activityQuery = useQuery({
+    queryKey: ["activity", "security"],
+    queryFn: () => api<Page<ActivityView>>("/me/activity", { query: { limit: 8 } }),
+  });
+  const integrity = useQuery({
+    queryKey: ["integrity"],
+    queryFn: () => api<IntegrityView>("/me/integrity"),
+  });
+  const loading = activityQuery.isLoading;
+  const activity: ActivityLog[] = (activityQuery.data?.data ?? []).map((a) => ({
+    id: a.id,
+    event: a.event,
+    device: a.device ?? "Karevo",
+    location: a.location ?? "—",
+    time: timeAgo(a.occurredAt),
+    kind: (["create", "consent", "auth"].includes(a.kind) ? a.kind : "auth") as ActivityLog["kind"],
+  }));
+  const PROTECTION_SCORE = integrity.data?.score ?? 0;
+  // Two-factor sign-in isn't available to patients in the beta, so don't suggest it.
+  const missing = (integrity.data?.factors ?? []).filter((f) => !f.ok && f.key !== "two_factor");
 
   const bestPractices = [
     {
       icon: Key01Icon,
-      title: "Keep share tokens temporary",
-      desc: "Generate codes only when needed, and revoke unused active sessions instantly.",
+      title: "Show your visit QR only at the clinic",
+      desc: "Each code works once, for a few minutes. Open it when you're with the clinic, and sign out devices you don't use.",
     },
     {
       icon: QrCodeIcon,
@@ -212,8 +195,15 @@ export default function SafeguardPage() {
               className="kv-body text-10 uppercase tracking-[0.18em]"
               style={{ color: "var(--kv-ink-soft)" }}
             >
-              Protected
+              {integrity.data ? "Integrity score" : "…"}
             </span>
+            {missing.length > 0 && (
+              <ul className="kv-body mt-1 max-w-[220px] space-y-0.5 text-center text-11" style={{ color: "var(--kv-ink-soft)" }}>
+                {missing.map((f) => (
+                  <li key={f.key}>To improve: {f.label}</li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
 

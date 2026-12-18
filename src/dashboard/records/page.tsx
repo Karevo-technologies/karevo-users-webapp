@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
@@ -10,10 +9,10 @@ import {
   EyeIcon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import {
-  mockPatientRecords,
-  type PatientRecord,
-} from "./mockPatientRecords";
+import { useQuery } from "@tanstack/react-query";
+import { api, type Page, type RecordView } from "@/lib/api";
+
+type PatientRecord = RecordView;
 
 /* ---------------------------------------------------------------------- */
 /* Fonts — matches src/dashboard/consents/page.tsx exactly                */
@@ -106,7 +105,7 @@ function RecordCard({
         {record.type}
       </p>
       <p className="mt-1 text-13 text-muted-foreground">
-        Issued by {record.issuedBy}
+        Issued by {record.issuedBy.name}
       </p>
       <p style={fontMono} className="mt-1.5 text-11 text-muted-foreground">
         {formatDate(record.issuedDate)}
@@ -130,16 +129,11 @@ function RecordCard({
 
 export default function PatientRecordsPage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [records, setRecords] = useState<PatientRecord[]>([]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setRecords(mockPatientRecords);
-      setLoading(false);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data, isLoading: loading, error } = useQuery({
+    queryKey: ["records"],
+    queryFn: () => api<Page<RecordView>>("/records", { query: { limit: 100 } }),
+  });
+  const records = data?.data ?? [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -173,6 +167,10 @@ export default function PatientRecordsPage() {
               <RecordCardSkeleton key={i} />
             ))}
           </div>
+        ) : error ? (
+          <p className="rounded-2xl border border-border bg-card p-6 text-13 text-muted-foreground">
+            {error.message}
+          </p>
         ) : records.length === 0 ? (
           <EmptyState />
         ) : (

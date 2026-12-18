@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { api, type LinkedIdView } from "../../../lib/api";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon, Link01Icon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import TopBar from "../../_components/topbar";
@@ -10,15 +12,23 @@ const fontMono = {
   fontFamily: "ui-monospace, SFMono-Regular, 'JetBrains Mono', monospace",
 };
 
-const linkedIds = [
-  { type: "National ID (NIN)", number: "123-456-789-01", status: "Verified" },
-  { type: "Passport", number: "A01 234567", status: "Verified" },
-  { type: "Driver's License", number: "DL-987654", status: "Verified" },
-  { type: "Voter's Card", number: "VTR-84-291-AA", status: "Verified" },
-];
+const TYPE_LABEL: Record<string, string> = {
+  nin: "National ID (NIN)",
+  passport: "Passport",
+  drivers_licence: "Driver's Licence",
+  voters_card: "Voter's Card",
+};
+const STATUS_LABEL: Record<string, string> = { verified: "Verified", pending: "Pending check", failed: "Not verified" };
 
 export default function LinkedIdsPage() {
   const navigate = useNavigate();
+  const query = useQuery({ queryKey: ["linked-ids"], queryFn: () => api<LinkedIdView[]>("/me/linked-ids") });
+  const linkedIds = (query.data ?? []).map((l) => ({
+    key: l.id,
+    type: TYPE_LABEL[l.type] ?? l.type,
+    number: l.numberMasked,
+    status: STATUS_LABEL[l.status] ?? l.status,
+  }));
 
   return (
     <div>
@@ -43,9 +53,11 @@ export default function LinkedIdsPage() {
             </h2>
           </div>
           <div className="px-5 divide-y divide-border">
+            {query.isLoading && <p className="py-4 text-13 text-muted-foreground">Loading…</p>}
+            {query.isError && <p className="py-4 text-13 text-destructive">Couldn't load your linked IDs.</p>}
             {linkedIds.map((item) => (
               <div
-                key={item.type}
+                key={item.key}
                 className="flex items-center justify-between py-4"
               >
                 <div className="flex items-center gap-3">

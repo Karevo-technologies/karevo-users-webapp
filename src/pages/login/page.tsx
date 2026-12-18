@@ -1,3 +1,4 @@
+import { ApiError } from "../../lib/api";
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -30,6 +31,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [email, setEmail] = useState("");
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [nin, setNin] = useState("");
   const [error, setError] = useState("");
@@ -75,9 +77,11 @@ const LoginPage = () => {
     try {
       await login(email, password, nin);
       navigate("/dashboard");
-    } catch {
+    } catch (err) {
       setError(
-        "We couldn’t sign you in with those credentials. Check your email and password and try again.",
+        err instanceof ApiError && err.status !== 401
+          ? Object.values(err.fields ?? {})[0] ?? err.message
+          : "We couldn’t sign you in with those credentials. Check your email, NIN and password and try again.",
       );
     } finally {
       setIsLoading(false);
@@ -214,10 +218,20 @@ const LoginPage = () => {
                   <label htmlFor="password" className="text-sm font-semibold text-slate-800">
                     Password
                   </label>
-                  <a href="#" className="text-sm font-semibold text-[color:var(--kv-brand)] hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => setForgotOpen((v) => !v)}
+                    className="text-sm font-semibold text-[color:var(--kv-brand)] hover:underline"
+                  >
                     Forgot password?
-                  </a>
+                  </button>
                 </div>
+                {forgotOpen && (
+                  <p className="rounded-2xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                    Password reset by email isn&apos;t available in the beta yet. Message the Karevo team from the
+                    email you signed up with and we&apos;ll help you get back in.
+                  </p>
+                )}
                 <div className="relative">
                   <HugeiconsIcon
                     icon={LockIcon}

@@ -1,4 +1,16 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  api,
+  CATEGORY_LABEL,
+  timeAgo,
+  type ActivityView,
+  type ConsentView,
+  type Page,
+  type SummaryResponse,
+} from "@/lib/api";
+import { VisitQrModal } from "./VisitQrModal";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   FileValidationIcon,
@@ -21,52 +33,51 @@ const fontDisplay = {
   fontFamily: "'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif",
 };
 
-const stats: {
-  label: string;
-  count: number;
-  icon: IconSvgElement;
-  tone: StatTone;
-}[] = [
-  { label: "Total Records", count: 4, icon: MedicalFileIcon, tone: "neutral" },
-  { label: "Pending Requests", count: 2, icon: Clock01Icon, tone: "pending" },
-  { label: "Active Consents", count: 3, icon: CheckmarkCircle02Icon, tone: "approved" },
-  { label: "Declined", count: 1, icon: Alert01Icon, tone: "declined" },
-];
-
-const pendingRequests = [
-  {
-    id: "p1",
-    org: "Lagos University Teaching Hospital",
-    detail: "Lab results · Requested 2 hours ago",
-  },
-  {
-    id: "p2",
-    org: "AXA Mansard Health Insurance",
-    detail: "Full medical history · Requested yesterday",
-  },
-];
-
-const recentActivity = [
-  {
-    id: "a1",
-    icon: CheckmarkCircle02Icon,
-    title: "Consent granted",
-    detail: "You approved Reddington Hospital's access request",
-    time: "2 days ago",
-  },
-  {
-    id: "a2",
-    icon: EyeIcon,
-    title: "Record viewed",
-    detail: "Wellu Diagnostics viewed your lab results",
-    time: "3 days ago",
-  },
-];
+const ACTIVITY_ICON: Record<string, IconSvgElement> = {
+  consent: CheckmarkCircle02Icon,
+  create: MedicalFileIcon,
+  auth: EyeIcon,
+};
 
 export default function DashboardHome() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const firstName = user?.name?.split(" ")[0] ?? "there";
+  const [qrOpen, setQrOpen] = useState(false);
+
+  const { data: summary } = useQuery({
+    queryKey: ["summary"],
+    queryFn: () => api<SummaryResponse>("/me/summary"),
+  });
+  const { data: pendingPage } = useQuery({
+    queryKey: ["consents", "pending"],
+    queryFn: () => api<Page<ConsentView>>("/consents", { query: { status: "pending", limit: 100 } }),
+  });
+  const { data: activityPage } = useQuery({
+    queryKey: ["activity", "recent"],
+    queryFn: () => api<Page<ActivityView>>("/me/activity", { query: { limit: 4 } }),
+  });
+
+  const stats: { label: string; count: number; icon: IconSvgElement; tone: StatTone }[] = [
+    { label: "Total Records", count: summary?.totalRecords ?? 0, icon: MedicalFileIcon, tone: "neutral" },
+    { label: "Pending Requests", count: summary?.pendingRequests ?? 0, icon: Clock01Icon, tone: "pending" },
+    { label: "Active Consents", count: summary?.activeConsents ?? 0, icon: CheckmarkCircle02Icon, tone: "approved" },
+    { label: "Declined", count: summary?.declined ?? 0, icon: Alert01Icon, tone: "declined" },
+  ];
+
+  const pendingRequests = (pendingPage?.data ?? []).slice(0, 3).map((c) => ({
+    id: c.id,
+    org: c.org.name,
+    detail: `${c.scope.map((s) => CATEGORY_LABEL[s] ?? s).join(", ")} · Requested ${timeAgo(c.requestedAt)}`,
+  }));
+
+  const recentActivity = (activityPage?.data ?? []).map((a) => ({
+    id: a.id,
+    icon: ACTIVITY_ICON[a.kind] ?? EyeIcon,
+    title: a.event,
+    detail: [a.device, a.location].filter(Boolean).join(" · "),
+    time: timeAgo(a.occurredAt),
+  }));
 
   return (
     <div className="space-y-6">
@@ -110,9 +121,9 @@ export default function DashboardHome() {
           />
           <QuickActionCard
             icon={QrCodeIcon}
-            title="Scan a QR Code"
-            subtitle="Share your identity data with a scan"
-            onClick={() => navigate("/dashboard/scan")}
+            title="Show Visit QR"
+            subtitle="Check in at a clinic with one scan"
+            onClick={() => setQrOpen(true)}
           />
           <QuickActionCard
             icon={Shield01Icon}
@@ -129,6 +140,9 @@ export default function DashboardHome() {
           title="Pending Requests"
           onViewAll={() => navigate("/dashboard/consents")}
         >
+          {pendingRequests.length === 0 && (
+            <p className="py-6 text-center text-13 text-muted-foreground">No pending requests.</p>
+          )}
           {pendingRequests.map((item) => (
             <div key={item.id} className="flex items-center gap-3 py-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
@@ -153,6 +167,9 @@ export default function DashboardHome() {
           title="Recent Activity"
           onViewAll={() => navigate("/dashboard/security")}
         >
+          {recentActivity.length === 0 && (
+            <p className="py-6 text-center text-13 text-muted-foreground">No activity yet.</p>
+          )}
           {recentActivity.map((item) => (
             <div key={item.id} className="flex items-center gap-3 py-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -173,6 +190,8 @@ export default function DashboardHome() {
           ))}
         </ActivityPanel>
       </div>
+
+      {qrOpen && <VisitQrModal open onOpenChange={setQrOpen} />}
     </div>
   );
 }
