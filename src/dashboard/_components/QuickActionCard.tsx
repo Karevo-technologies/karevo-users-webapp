@@ -16,9 +16,9 @@ export function QuickActionCard({
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:bg-muted"
+      className="flex items-center gap-3 rounded-3xl border border-cloud bg-card p-4 text-left transition-all hover:border-brand-200 hover:bg-brand-50/40 active:scale-[0.99] dark:hover:border-brand-800 dark:hover:bg-brand-950/30"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
         <HugeiconsIcon icon={icon} size={18} strokeWidth={1.75} />
       </div>
       <div className="min-w-0 flex-1">

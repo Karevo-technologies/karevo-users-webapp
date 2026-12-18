@@ -75,7 +75,7 @@ function toDevice(s: SessionView): Device {
 
 function RowIcon({ icon, tone }: { icon: any; tone: string }) {
   const tones: Record<string, string> = {
-    primary: "bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300",
+    primary: "bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-300",
     destructive: "bg-muted text-muted-foreground",
     stone: "bg-muted text-muted-foreground",
   };
@@ -354,7 +354,7 @@ function PinModal({
           <Button
             onClick={handleSubmit}
             disabled={saving}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-brand-600 hover:bg-brand-700"
           >
             {saving ? "Saving…" : "Save new pin"}
           </Button>

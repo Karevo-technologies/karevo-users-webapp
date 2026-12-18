@@ -3,7 +3,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Download04Icon,
   Cancel01Icon,
-  ArrowUp01Icon,
 } from "@hugeicons/core-free-icons";
 import logo from "../../assets/logo.png";
 
@@ -89,8 +88,8 @@ export function InstallBanner() {
   if (hidden) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-3xl border border-cloud bg-paper/95 p-3 pr-2 shadow-[0_20px_50px_-24px_rgba(52,82,217,0.5)] backdrop-blur-lg sm:bottom-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900">
+    <div className="fixed inset-x-0 bottom-28 z-50 mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-3xl border border-cloud bg-paper/95 p-3 pr-2 shadow-[0_20px_50px_-24px_rgba(59,0,197,0.5)] backdrop-blur-lg lg:bottom-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-brand-100 dark:bg-brand-900">
         <img
           src={logo}
           alt="Karevo"
@@ -103,20 +102,17 @@ export function InstallBanner() {
         <p className="mt-0.5 text-xs text-ink-soft">
           {iosHint && !promptEvent
             ? "Tap Share, then Add to Home Screen"
-            : "Add to your home screen for quick access."}
+            : promptEvent ? "Add it to your home screen for quick access." : "Use your browser menu, then Add to Home Screen."}
         </p>
       </div>
 
       <button
         type="button"
         onClick={promptEvent ? install : close}
-        className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-13 font-semibold text-white transition-colors duration-300 hover:bg-blue-700"
+        className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-brand-600 px-3.5 text-13 font-semibold text-white transition-colors duration-300 hover:bg-brand-700"
       >
-        <HugeiconsIcon
-          icon={promptEvent ? Download04Icon : ArrowUp01Icon}
-          size={15}
-        />
-        {promptEvent ? "Install" : "Add to Home Screen"}
+        {promptEvent && <HugeiconsIcon icon={Download04Icon} size={15} />}
+        {promptEvent ? "Install" : "Got it"}
       </button>
 
       <button

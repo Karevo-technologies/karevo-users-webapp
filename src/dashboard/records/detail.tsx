@@ -127,7 +127,7 @@ export default function RecordDetailPage() {
           </p>
           <Link
             to="/dashboard/records"
-            className="mt-3 inline-block text-13 font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            className="mt-3 inline-block text-13 font-semibold text-brand-600 hover:underline dark:text-brand-400"
           >
             Back to My Health Records
           </Link>
@@ -165,7 +165,7 @@ export default function RecordDetailPage() {
       <main className="mx-auto max-w-3xl space-y-5 px-5 py-6">
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-900">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 dark:bg-brand-950 dark:text-brand-300 dark:ring-brand-900">
               <HugeiconsIcon icon={icon} size={22} strokeWidth={1.75} />
             </div>
             <div className="min-w-0">

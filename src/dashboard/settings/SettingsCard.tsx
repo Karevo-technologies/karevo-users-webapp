@@ -27,7 +27,7 @@ export function SettingsCard({
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-cloud bg-card p-5">
       <div className="flex items-start gap-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-950 dark:text-brand-300">
           <HugeiconsIcon icon={icon} size={18} strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">

@@ -1,14 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
-  ArrowLeft01Icon,
+  ArrowRight01Icon,
   DropletIcon,
   VaccineIcon,
   PillIcon,
   File01Icon,
-  EyeIcon,
 } from "@hugeicons/core-free-icons";
-import { Button } from "@/components/ui/button";
+import TopBar from "../_components/topbar";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Page, type RecordView } from "@/lib/api";
 
@@ -56,7 +55,7 @@ function formatDate(iso: string) {
 function RecordIcon({ type }: { type: string }) {
   const icon = iconForType(type);
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-900">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
       <HugeiconsIcon icon={icon} size={18} strokeWidth={1.75} />
     </div>
   );
@@ -64,8 +63,8 @@ function RecordIcon({ type }: { type: string }) {
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card py-16 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-cloud bg-card py-16 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600 dark:bg-brand-950 dark:text-brand-300">
         <HugeiconsIcon icon={File01Icon} size={20} strokeWidth={1.5} />
       </div>
       <p className="max-w-[280px] text-13 text-muted-foreground">
@@ -78,12 +77,12 @@ function EmptyState() {
 
 function RecordCardSkeleton() {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="mb-4 h-10 w-10 animate-pulse rounded-xl bg-muted" />
-      <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-      <div className="mt-2.5 h-3 w-1/2 animate-pulse rounded bg-muted" />
-      <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-muted" />
-      <div className="mt-4 h-8 w-20 animate-pulse rounded-md bg-muted" />
+    <div className="flex items-center gap-3 rounded-3xl border border-cloud bg-card p-4">
+      <div className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-muted" />
+      <div className="flex-1 space-y-2">
+        <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-muted" />
+        <div className="h-3 w-3/4 animate-pulse rounded-full bg-muted" />
+      </div>
     </div>
   );
 }
@@ -96,30 +95,25 @@ function RecordCard({
   onView: (record: PatientRecord) => void;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <button
+      type="button"
+      onClick={() => onView(record)}
+      className="flex w-full items-center gap-3 rounded-3xl border border-cloud bg-card p-4 text-left transition-all hover:border-brand-200 hover:bg-brand-50/40 active:scale-[0.99] dark:hover:border-brand-800 dark:hover:bg-brand-950/30"
+    >
       <RecordIcon type={record.type} />
-      <p
-        style={fontDisplay}
-        className="mt-4 text-15 font-semibold text-foreground"
-      >
-        {record.type}
-      </p>
-      <p className="mt-1 text-13 text-muted-foreground">
-        Issued by {record.issuedBy.name}
-      </p>
-      <p style={fontMono} className="mt-1.5 text-11 text-muted-foreground">
-        {formatDate(record.issuedDate)}
-      </p>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => onView(record)}
-        className="mt-4 gap-1.5 border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-      >
-        <HugeiconsIcon icon={EyeIcon} size={14} strokeWidth={2} />
-        View
-      </Button>
-    </div>
+      <div className="min-w-0 flex-1">
+        <p style={fontDisplay} className="truncate text-15 font-semibold text-foreground">
+          {record.type}
+        </p>
+        <p className="truncate text-13 text-muted-foreground">{record.issuedBy.name}</p>
+        <p style={fontMono} className="mt-0.5 text-11 text-muted-foreground">
+          {formatDate(record.issuedDate)}
+        </p>
+      </div>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+        <HugeiconsIcon icon={ArrowRight01Icon} size={16} />
+      </span>
+    </button>
   );
 }
 
@@ -136,45 +130,24 @@ export default function PatientRecordsPage() {
   const records = data?.data ?? [];
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-5">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
-          </button>
-          <div>
-            <h1
-              style={fontDisplay}
-              className="text-18 font-semibold text-foreground"
-            >
-              My Health Records
-            </h1>
-            <p className="text-13 text-muted-foreground">
-              Records sent to your K-ID profile by verified labs and
-              hospitals
-            </p>
-          </div>
-        </div>
-      </header>
+    <div>
+      <TopBar title="Records" subtitle="From verified labs and hospitals" />
 
-      <main className="mx-auto max-w-7xl px-5 py-6">
+      <main className="mx-auto max-w-6xl px-4 pb-6 pt-2 lg:p-8">
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <RecordCardSkeleton key={i} />
             ))}
           </div>
         ) : error ? (
-          <p className="rounded-2xl border border-border bg-card p-6 text-13 text-muted-foreground">
+          <p className="rounded-3xl border border-cloud bg-card p-6 text-13 text-muted-foreground">
             {error.message}
           </p>
         ) : records.length === 0 ? (
           <EmptyState />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {records.map((record) => (
               <RecordCard
                 key={record.id}

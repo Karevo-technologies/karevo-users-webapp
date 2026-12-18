@@ -11,8 +11,8 @@ export default function DashboardLayout({
       <Sidebar />
       <InstallBanner />
 
-      {/* lg:pl-60 makes room for the desktop rail; pb-20 keeps content clear of the mobile bottom bar */}
-      <div className="pb-20 lg:pb-0 lg:pl-60">{children}</div>
+      {/* lg:pl-64 makes room for the desktop rail; pb-32 keeps content clear of the floating mobile bar */}
+      <div className="pb-32 lg:pb-0 lg:pl-64">{children}</div>
     </div>
   );
 }

@@ -61,7 +61,7 @@ export default function LinkedIdsPage() {
                 className="flex items-center justify-between py-4"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
                     <HugeiconsIcon icon={Link01Icon} size={18} strokeWidth={1.75} />
                   </div>
                   <div>
@@ -76,7 +76,7 @@ export default function LinkedIdsPage() {
                     </p>
                   </div>
                 </div>
-                <span className="flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-11 font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                <span className="flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-11 font-medium text-brand-700 dark:bg-brand-950 dark:text-brand-300">
                   <HugeiconsIcon icon={SecurityCheckIcon} size={12} />
                   {item.status}
                 </span>

@@ -182,7 +182,7 @@ export default function CreateShareTokenPage() {
                       className="flex gap-3.5 p-3.5 rounded-xl border cursor-pointer select-none transition-all items-start group"
                       style={{ 
                         borderColor: checked ? c.signal : "var(--kv-card-border)",
-                        background: checked ? "rgba(52, 82, 217, 0.02)" : "transparent"
+                        background: checked ? "rgba(59, 0, 197, 0.02)" : "transparent"
                       }}
                     >
                       <input
@@ -221,7 +221,7 @@ export default function CreateShareTokenPage() {
                       className="flex flex-col items-center justify-center p-3 rounded-xl border font-medium text-xs gap-1 transition-all"
                       style={{
                         borderColor: active ? c.signal : "var(--kv-card-border)",
-                        background: active ? "rgba(52, 82, 217, 0.06)" : "var(--kv-card-bg)",
+                        background: active ? "rgba(59, 0, 197, 0.06)" : "var(--kv-card-bg)",
                         color: active ? c.signal : "var(--kv-ink)"
                       }}
                     >
@@ -352,8 +352,8 @@ export default function CreateShareTokenPage() {
             </div>
 
             {/* LEGAL LIABILITY DISCLAIMER STACK STRIP */}
-            <div className="flex gap-2.5 p-4 rounded-xl border border-blue-500/10 bg-blue-500/[0.02] text-xs">
-              <HugeiconsIcon icon={InformationCircleIcon} size={16} className="text-blue-500 shrink-0 mt-0.5" />
+            <div className="flex gap-2.5 p-4 rounded-xl border border-brand-500/10 bg-brand-500/[0.02] text-xs">
+              <HugeiconsIcon icon={InformationCircleIcon} size={16} className="text-brand-500 shrink-0 mt-0.5" />
               <p className="kv-body leading-normal text-slate-500 dark:text-slate-400">
                 <span className="font-semibold text-slate-700 dark:text-slate-200">Security Parameters Notice:</span> Anyone possessing this operational matrix sequence can read designated records until it hits parameter metrics limits or is manually purged.
               </p>

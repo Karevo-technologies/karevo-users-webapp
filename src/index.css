@@ -3,98 +3,110 @@
 @tailwind utilities;
 
 :root {
+  /* Karevo palette: brand purple #3B00C5 on soft lavender-grey neutrals. */
   --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
+  --foreground: 248 40% 11%;
 
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
+  --muted: 250 25% 96%;
+  --muted-foreground: 248 9% 45%;
 
   --popover: 0 0% 100%;
   --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
+  --card-foreground: 248 40% 11%;
 
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 224 76% 44%;
+  --border: 250 20% 91%;
+  --input: 250 20% 88%;
+  --ring: 258 100% 39%;
 
-  --primary: 224 76% 44%;
-  --primary-foreground: 210 40% 98%;
+  --primary: 258 100% 39%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 252 100% 97%;
+  --secondary-foreground: 258 100% 33%;
 
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 47.4% 11.2%;
+  --accent: 252 100% 97%;
+  --accent-foreground: 258 100% 33%;
 
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
 
-  /* Karevo shell tokens (blue + white) */
-  --paper: 220 33% 98%;
-  --ink: 225 72% 18%;
-  --ink-soft: 224 18% 45%;
-  --cloud: 221 30% 91%;
+  --success: 166 66% 33%;
+  --success-soft: 160 60% 95%;
+  --warning: 32 95% 40%;
+  --warning-soft: 43 100% 94%;
+  --danger: 0 72% 51%;
+  --danger-soft: 0 86% 97%;
+
+  /* Karevo shell tokens */
+  --paper: 250 33% 98%;
+  --ink: 248 40% 11%;
+  --ink-soft: 248 9% 45%;
+  --cloud: 250 20% 91%;
 
   /* Karevo card tokens (home / security / share-token) */
   --kv-card-bg: #ffffff;
-  --kv-card-border: #e7e9ee;
-  --kv-ink: #10151c;
-  --kv-ink-soft: #63697a;
-  --kv-chip-bg: rgba(52, 82, 217, 0.08);
-  --kv-chip-fg: #3452d9;
-  /* Fixed brand-blue accent that does not re-theme in dark mode
-     (matches src/lib/kv-colors.ts's `signal`). */
-  --kv-signal: #3452d9;
-  /* Karevo logo-mark indigo, used on the auth pages (login hero, focus
-     rings). Mirrors the KAREVO_BRAND constant in login/page.tsx. */
+  --kv-card-border: #e9e7f0;
+  --kv-ink: #15122b;
+  --kv-ink-soft: #686580;
+  --kv-chip-bg: rgba(59, 0, 197, 0.08);
+  --kv-chip-fg: #3b00c5;
+  /* Fixed brand accent that does not re-theme in dark mode (src/lib/kv-colors.ts's `signal`). */
+  --kv-signal: #3b00c5;
   --kv-brand: #3b00c5;
-  --kv-more-bg: rgba(16, 21, 28, 0.04);
-  --kv-more-fg: #63697a;
-  --kv-more-bg-hover: rgba(16, 21, 28, 0.07);
+  --kv-more-bg: rgba(21, 18, 43, 0.04);
+  --kv-more-fg: #686580;
+  --kv-more-bg-hover: rgba(21, 18, 43, 0.07);
 }
 
 .dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
+  --background: 250 30% 6%;
+  --foreground: 250 30% 97%;
 
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
+  --muted: 250 22% 14%;
+  --muted-foreground: 250 12% 68%;
 
-  --popover: 222.2 84% 4.9%;
-  --card: 222.2 84% 4.9%;
-  --card-foreground: 210 40% 98%;
+  --popover: 250 28% 9%;
+  --card: 250 28% 9%;
+  --card-foreground: 250 30% 97%;
 
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
-  --ring: 213 94% 68%;
+  --border: 250 20% 18%;
+  --input: 250 20% 22%;
+  --ring: 255 100% 75%;
 
-  --primary: 217 91% 60%;
-  --primary-foreground: 210 40% 98%;
+  --primary: 255 100% 72%;
+  --primary-foreground: 258 100% 12%;
 
-  --secondary: 217.2 32.6% 17.5%;
-  --secondary-foreground: 210 40% 98%;
+  --secondary: 255 40% 16%;
+  --secondary-foreground: 255 100% 85%;
 
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
+  --accent: 255 40% 16%;
+  --accent-foreground: 255 100% 85%;
 
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
 
-  /* Karevo shell tokens (blue + white) */
-  --paper: 222 47% 9%;
-  --ink: 210 40% 98%;
-  --ink-soft: 215 20% 65%;
-  --cloud: 217 33% 20%;
+  --success: 160 55% 52%;
+  --success-soft: 165 40% 13%;
+  --warning: 38 92% 60%;
+  --warning-soft: 35 40% 13%;
+  --danger: 0 80% 66%;
+  --danger-soft: 0 40% 14%;
+
+  /* Karevo shell tokens */
+  --paper: 250 30% 6%;
+  --ink: 250 30% 97%;
+  --ink-soft: 250 12% 68%;
+  --cloud: 250 20% 18%;
 
   /* Karevo card tokens (home / security / share-token) */
-  --kv-card-bg: #141927;
+  --kv-card-bg: #141225;
   --kv-card-border: rgba(255, 255, 255, 0.08);
-  --kv-ink: #f2f4f7;
-  --kv-ink-soft: #9aa1b4;
-  --kv-chip-bg: rgba(90, 124, 255, 0.16);
-  --kv-chip-fg: #8da2ff;
+  --kv-ink: #f3f2f8;
+  --kv-ink-soft: #a29fb8;
+  --kv-chip-bg: rgba(154, 114, 255, 0.16);
+  --kv-chip-fg: #bca3ff;
   --kv-more-bg: rgba(255, 255, 255, 0.06);
-  --kv-more-fg: #c3c8d6;
+  --kv-more-fg: #c8c5d8;
   --kv-more-bg-hover: rgba(255, 255, 255, 0.1);
 }
 

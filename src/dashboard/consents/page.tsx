@@ -176,7 +176,7 @@ function OrgIcon({
 }) {
   const icon = ORG_ICON[kind] || Building02Icon;
   const tones: Record<"primary" | "muted", string> = {
-    primary: "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300",
+    primary: "bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300",
     muted: "bg-muted text-muted-foreground",
   };
   return (
@@ -222,7 +222,7 @@ function CountdownRing({
   const c = 2 * Math.PI * r;
   const critical = daysLeft <= Math.max(3, totalDays * 0.15);
   const warning = !critical && daysLeft <= totalDays * 0.3;
-  const color = critical ? "#1d4ed8" : warning ? "#2563eb" : "#3452d9";
+  const color = critical ? "#1d4ed8" : warning ? "#2563eb" : "#3B00C5";
 
   return (
     <div
@@ -302,20 +302,20 @@ function PendingCard({
           Requested {item.requestedAt} · asking for {item.requestedDays} days
         </p>
         <ScopeChips scope={item.scope} />
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex">
           <Button
             size="sm"
             onClick={() => onOpenApprove(item)}
-            className="gap-1.5 bg-blue-600 hover:bg-blue-700"
+            className="gap-1.5 rounded-full bg-brand-600 hover:bg-brand-700"
           >
             <HugeiconsIcon icon={CheckIcon} size={14} strokeWidth={2.25} />
-            Review &amp; approve
+            Review
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => onOpenDecline(item)}
-            className="gap-1.5 border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="gap-1.5 rounded-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2.25} />
             Decline
@@ -484,7 +484,7 @@ function ApproveModal({
                   style={fontMono}
                   className={`flex-1 rounded-lg border py-2 text-13 font-medium transition-colors ${
                     days === d
-                      ? "border-blue-600 bg-blue-600 text-white"
+                      ? "border-brand-600 bg-brand-600 text-white"
                       : "border-border text-muted-foreground hover:border-muted-foreground"
                   }`}
                 >
@@ -516,7 +516,7 @@ function ApproveModal({
           </Button>
           <Button
             onClick={() => onConfirm(item, days)}
-            className="gap-1.5 bg-blue-600 hover:bg-blue-700"
+            className="gap-1.5 bg-brand-600 hover:bg-brand-700"
           >
             <HugeiconsIcon icon={CheckIcon} size={14} strokeWidth={2.25} />
             Grant {days}-day access

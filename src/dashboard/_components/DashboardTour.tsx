@@ -313,7 +313,7 @@ function TourOverlay({
               {step.title}
             </h2>
             {spotNumber > 0 && (
-              <span className="shrink-0 rounded-full bg-cloud px-2 py-0.5 text-11 font-semibold text-blue-600 dark:text-blue-400">
+              <span className="shrink-0 rounded-full bg-cloud px-2 py-0.5 text-11 font-semibold text-brand-600 dark:text-brand-400">
                 {spotNumber} of {spotSteps.length}
               </span>
             )}
@@ -335,7 +335,7 @@ function TourOverlay({
                 <Button
                   onClick={() => onIndex(index + 1)}
                   autoFocus
-                  className="ml-auto bg-blue-600 hover:bg-blue-700"
+                  className="ml-auto bg-brand-600 hover:bg-brand-700"
                 >
                   Show me around
                 </Button>
@@ -360,7 +360,7 @@ function TourOverlay({
                 <Button
                   onClick={() => onIndex(index + 1)}
                   autoFocus
-                  className="bg-blue-600 hover:bg-blue-700"
+                  className="bg-brand-600 hover:bg-brand-700"
                 >
                   Next
                 </Button>
@@ -370,7 +370,7 @@ function TourOverlay({
               <Button
                 onClick={onFinish}
                 autoFocus
-                className="ml-auto bg-blue-600 hover:bg-blue-700"
+                className="ml-auto bg-brand-600 hover:bg-brand-700"
               >
                 Finish
               </Button>

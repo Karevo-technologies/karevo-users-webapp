@@ -34,7 +34,7 @@ export function Switch({
       className={
         "relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 " +
         (isChecked
-          ? "border-blue-600 bg-blue-600"
+          ? "border-brand-600 bg-brand-600"
           : "border-border bg-paper/40") +
         (disabled ? " opacity-50 cursor-not-allowed" : " hover:bg-paper/60")
       }

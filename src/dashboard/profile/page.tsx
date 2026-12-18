@@ -53,7 +53,7 @@ const fontMono = {
 
 function RowIcon({ icon, tone }: { icon: IconSvgElement; tone: string }) {
   const tones: Record<string, string> = {
-    primary: "bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300",
+    primary: "bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-300",
     destructive: "bg-muted text-muted-foreground",
   };
   return (
@@ -177,7 +177,7 @@ export default function ProfilePage() {
 
         {/* Header */}
         <section className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg font-semibold text-white">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-lg font-semibold text-white">
             {initial}
           </div>
           <div className="min-w-0">
@@ -283,7 +283,7 @@ export default function ProfilePage() {
                     onClick={() => handleAppearanceChange(opt.value)}
                     className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
                       active
-                        ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                        ? "border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"
                         : "border-border text-muted-foreground hover:bg-muted"
                     }`}
                   >
@@ -568,7 +568,7 @@ function PasswordModal({
           <Button
             onClick={handleSubmit}
             disabled={saving}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-brand-600 hover:bg-brand-700"
           >
             {saving ? "Saving…" : "Save new password"}
           </Button>
