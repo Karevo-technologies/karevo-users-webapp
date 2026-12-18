@@ -63,7 +63,7 @@ export function KarevoIdCard() {
     { label: "First Name", value: firstName.toUpperCase() },
     { label: "Last Name", value: lastName.toUpperCase() },
     { label: "Karevo ID", value: karevoId },
-    { label: "Status", value: user?.ninStatus === "verified" ? "Verified" : user?.ninStatus === "failed" ? "Unverified" : "Pending" },
+    { label: "Status", value: user?.ninStatus === "verified" ? "Verified" : user?.ninStatus === "pending" ? "Pending" : "Unverified" },
   ];
 
   return (

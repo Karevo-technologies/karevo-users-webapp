@@ -479,7 +479,7 @@ function RemoveDeviceDialog({
           <AlertDialogTitle>Remove {device.name}?</AlertDialogTitle>
           <AlertDialogDescription>
             That device will be signed out straight away. Signing back in there
-            will need your email, NIN and password.
+            will need your email and password.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
