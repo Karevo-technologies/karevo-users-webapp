@@ -1,8 +1,11 @@
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 
+import WelcomePage from "./pages/welcome/page";
 import LoginPage from "./pages/login/page";
 import RegisterPage from "./pages/Register/page";
+import ForgotPasswordPage from "./pages/forgot-password/page";
+import ResetPasswordPage from "./pages/reset-password/page";
 
 import DashboardLayout from "./dashboard/layout";
 import UsersPage from "./dashboard/home/page";
@@ -19,7 +22,8 @@ import ProfilePage from "./dashboard/profile/page";
 
 type DashboardTabKey = "home" | "hospitals" | "settings" | "logout";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { hideBootSplash } from "./lib/boot-splash";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -31,25 +35,44 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Logged out and on an unknown address. Dashboard links (a bookmark, an
+ * expired session) are returning users: straight to sign-in. Anything else
+ * gets the welcome screen.
+ */
+function LoggedOutRedirect() {
+  const { pathname } = useLocation();
+  const returning = /^\/(dashboard|org)(\/|$)/.test(pathname);
+  return <Navigate to={returning ? "/login" : "/"} replace />;
+}
+
 export default function App() {
   const { isAuthenticated, initializing } = useAuth();
+  const { pathname } = useLocation();
   // Kept for now to avoid changing behavior unexpectedly in layout.
   const [activeTab] = useState<DashboardTabKey>("home");
 
-  if (initializing) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-[color:var(--kv-brand)]" aria-label="Loading" />
-      </div>
-    );
-  }
+  // The purple launch screen (index.html) stays up until the session check is done.
+  useEffect(() => {
+    if (!initializing) hideBootSplash();
+  }, [initializing]);
+
+  if (initializing) return null;
+
+  // The password reset pages work signed in or out: someone still signed in on
+  // this device can have forgotten their password. Rendered here, outside both
+  // route sets, so the reset page stays mounted when saving a new password signs
+  // this device out.
+  if (/^\/reset-password\/?$/.test(pathname)) return <ResetPasswordPage />;
+  if (/^\/forgot-password\/?$/.test(pathname)) return <ForgotPasswordPage />;
 
   if (!isAuthenticated) {
     return (
       <Routes>
+        <Route path="/" element={<WelcomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<LoggedOutRedirect />} />
       </Routes>
     );
   }

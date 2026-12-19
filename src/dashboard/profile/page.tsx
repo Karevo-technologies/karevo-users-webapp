@@ -14,6 +14,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   ChevronRightIcon,
+  PencilEdit02Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,9 +37,11 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import TopBar from "../_components/topbar";
+import { AvatarPicker, UserAvatar } from "../_components/UserAvatar";
 import { useAuth } from "../../context/AuthContext";
 import { getThemeMode, setThemeMode, type ThemeMode } from "../../lib/theme";
 import { useTour } from "../_components/DashboardTour";
+import { googleStepError, useGoogleCode } from "../../lib/google";
 import { Toast } from "../_components/Toast";
 import { useToast } from "../_components/use-toast";
 import { BackButton, PageBody, Panel, Segmented, StatusBadge, SwitchRow } from "../_components/kit";
@@ -102,9 +105,12 @@ const CHANNELS: { key: "notifyEmail" | "notifySms" | "notifyPush"; title: string
 
 export default function ProfilePage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, markPasswordSet } = useAuth();
   const { start } = useTour();
   const queryClient = useQueryClient();
+  // Made with Google and no password yet: sensitive changes are confirmed with Google instead.
+  const passwordless = user?.hasPassword === false;
+  const google = useGoogleCode();
 
   // Notification settings (saved to the account)
   const prefs = useQuery({
@@ -123,6 +129,7 @@ export default function ProfilePage() {
 
   // Security
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivatePassword, setDeactivatePassword] = useState("");
@@ -139,29 +146,23 @@ export default function ProfilePage() {
 
   async function handleDeactivate(e: { preventDefault: () => void }) {
     e.preventDefault(); // keep the dialog open until the request finishes
-    if (!deactivatePassword) return setDeactivateError("Enter your password to confirm.");
+    if (!passwordless && !deactivatePassword) return setDeactivateError("Enter your password to confirm.");
+    // Google's popup has to open straight from the click, before any await.
+    const proof = passwordless ? google.requestCode().then((googleCode) => ({ googleCode })) : Promise.resolve({ password: deactivatePassword });
     setDeactivating(true);
     setDeactivateError("");
     try {
-      await api("/me/deactivate", { method: "POST", body: { password: deactivatePassword } });
+      await api("/me/deactivate", { method: "POST", body: await proof });
       setDeactivateOpen(false);
       queryClient.clear();
       await logout();
       navigate("/login", { replace: true });
     } catch (err) {
-      setDeactivateError(errorMessage(err));
+      setDeactivateError(googleStepError(err) ?? "");
     } finally {
       setDeactivating(false);
     }
   }
-
-  const initials =
-    (user?.name ?? "")
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
-      .join("") || "K";
 
   return (
     <div>
@@ -172,9 +173,17 @@ export default function ProfilePage() {
 
         {/* Hero: who this account belongs to */}
         <section className="flex flex-col items-center text-center">
-          <span className="kv-display flex h-20 w-20 items-center justify-center rounded-full bg-brand-600 text-[28px] font-bold text-white dark:bg-brand-500">
-            {initials}
-          </span>
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            aria-label="Change your picture"
+            className="group relative rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <UserAvatar className="h-24 w-24 text-[32px] transition-transform group-active:scale-95" />
+            <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-paper bg-brand-600 text-white shadow-sm transition-colors group-hover:bg-brand-700 dark:bg-brand-500">
+              <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={2} />
+            </span>
+          </button>
           <h1 className="kv-display mt-4 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-32">
             {user?.name ?? "Your profile"}
           </h1>
@@ -213,7 +222,12 @@ export default function ProfilePage() {
         </Panel>
 
         <Panel title="Security">
-          <LinkRow icon={Key01Icon} title="Password" description="Change the password you sign in with" onClick={() => setPasswordOpen(true)} />
+          <LinkRow
+            icon={Key01Icon}
+            title="Password"
+            description={passwordless ? "You sign in with Google. Add a password to sign in with your email too" : "Change the password you sign in with"}
+            onClick={() => setPasswordOpen(true)}
+          />
           <LinkRow icon={LaptopIcon} title="Signed-in devices" description="See where you're signed in, and sign out others" onClick={() => setSessionsOpen(true)} />
           <LinkRow icon={SparklesIcon} title="Product tour" description="A quick walkthrough of the app" onClick={start} />
         </Panel>
@@ -230,13 +244,24 @@ export default function ProfilePage() {
       </PageBody>
 
       {/* Change password modal */}
+      {pickerOpen && (
+        <AvatarPicker open onOpenChange={setPickerOpen} onSaved={() => fireToast("Picture updated")} />
+      )}
       <PasswordModal
         open={passwordOpen}
         onOpenChange={setPasswordOpen}
-        onConfirm={async (currentPassword, newPassword) => {
-          await api("/me/password", { method: "PUT", body: { currentPassword, newPassword } });
+        passwordless={passwordless}
+        requestGoogleCode={google.requestCode}
+        onConfirm={async (proof, newPassword) => {
+          await api("/me/password", { method: "PUT", body: { ...proof, newPassword } });
+          // Saved. Nothing below can fail, so the dialog never shows an error for a password that was set.
+          if (passwordless) markPasswordSet();
           setPasswordOpen(false);
-          fireToast("Password changed. Other devices were signed out.");
+          fireToast(
+            passwordless
+              ? "Password set. You can now sign in with your email too. Other devices were signed out."
+              : "Password changed. Other devices were signed out.",
+          );
           queryClient.invalidateQueries({ queryKey: ["sessions"] });
         }}
       />
@@ -266,16 +291,22 @@ export default function ProfilePage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1.5 pt-2">
-            <label className="block text-13 text-ink-soft">
-              Enter your password to confirm
-            </label>
-            <Input
-              type="password"
-              autoComplete="current-password"
-              value={deactivatePassword}
-              onChange={(e) => setDeactivatePassword(e.target.value)}
-              aria-invalid={!!deactivateError}
-            />
+            {passwordless ? (
+              <p className="text-13 text-ink-soft">Google will ask you to confirm it&apos;s you.</p>
+            ) : (
+              <>
+                <label className="block text-13 text-ink-soft">
+                  Enter your password to confirm
+                </label>
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  value={deactivatePassword}
+                  onChange={(e) => setDeactivatePassword(e.target.value)}
+                  aria-invalid={!!deactivateError}
+                />
+              </>
+            )}
             {deactivateError && <p className="text-13 text-danger">{deactivateError}</p>}
           </div>
           <AlertDialogFooter>
@@ -285,7 +316,7 @@ export default function ProfilePage() {
               disabled={deactivating}
               className="bg-danger-soft text-danger hover:bg-danger/15 dark:bg-danger-soft"
             >
-              {deactivating ? "Deactivating…" : "Deactivate account"}
+              {deactivating ? "Deactivating…" : passwordless ? "Confirm with Google and deactivate" : "Deactivate account"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -303,10 +334,15 @@ function PasswordModal({
   open,
   onOpenChange,
   onConfirm,
+  passwordless,
+  requestGoogleCode,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** `proof`: the current password, or for an account made with Google, a fresh Google sign-in code. */
+  onConfirm: (proof: { currentPassword: string } | { googleCode: string }, newPassword: string) => Promise<void>;
+  passwordless: boolean;
+  requestGoogleCode: () => Promise<string>;
 }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -316,18 +352,22 @@ function PasswordModal({
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit() {
-    if (!current) return setError("Enter your current password.");
+    if (!passwordless && !current) return setError("Enter your current password.");
     if (next.length < 8) return setError("New password must be at least 8 characters.");
     if (next !== confirm) return setError("Passwords don't match.");
+    // Google's popup has to open straight from the click, before any await.
+    const proof = passwordless
+      ? requestGoogleCode().then((googleCode) => ({ googleCode }))
+      : Promise.resolve({ currentPassword: current });
     setError("");
     setSaving(true);
     try {
-      await onConfirm(current, next);
+      await onConfirm(await proof, next);
       setCurrent("");
       setNext("");
       setConfirm("");
     } catch (e) {
-      setError(errorMessage(e));
+      setError(googleStepError(e) ?? "");
     } finally {
       setSaving(false);
     }
@@ -342,26 +382,31 @@ function PasswordModal({
           <div className="mb-1 flex items-center gap-3">
             <RowIcon icon={Key01Icon} tone="primary" />
             <DialogTitle style={fontDisplay} className="text-18">
-              Change password
+              {passwordless ? "Set a password" : "Change password"}
             </DialogTitle>
           </div>
           <DialogDescription className="text-left text-13">
-            Choose a strong password you don't use anywhere else.
+            {passwordless
+              ? "You sign in with Google. Add a password to sign in with your email too. Google will ask you to confirm it's you."
+              : "Choose a strong password you don't use anywhere else."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-1">
-          <div>
-            <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
-              Current password
-            </label>
-            <Input
-              type={type}
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-              placeholder="••••••••"
-            />
-          </div>
+          {!passwordless && (
+            <div>
+              <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
+                Current password
+              </label>
+              <Input
+                type={type}
+                autoComplete="current-password"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+                placeholder="••••••••"
+              />
+            </div>
+          )}
           <div>
             <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
               New password
@@ -414,7 +459,7 @@ function PasswordModal({
             disabled={saving}
             className="bg-brand-600 hover:bg-brand-700"
           >
-            {saving ? "Saving…" : "Save new password"}
+            {saving ? "Saving…" : passwordless ? "Confirm with Google and save" : "Save new password"}
           </Button>
         </DialogFooter>
       </DialogContent>

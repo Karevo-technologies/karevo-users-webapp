@@ -117,8 +117,9 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
 
   if (!res.ok) throw await toApiError(res);
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  // 204s, and 202s such as "we've sent the email", have no body.
+  const body = await res.text();
+  return (body ? JSON.parse(body) : undefined) as T;
 }
 
 /* ------------------------------------------------------------------ */
@@ -137,7 +138,14 @@ export interface UserView {
   email: string;
   nin: string | null; // masked; null when signed up without a NIN
   ninStatus: "pending" | "verified" | "failed" | "not_provided";
+  /** Preset avatar id ("av-01" … "av-24"), or null to show initials. Missing on older API builds. */
+  avatar?: string | null;
   twoFactorEnabled: boolean;
+  /**
+   * False for an account made with Google that hasn't set a password: it confirms
+   * sensitive changes with Google instead. Missing on older API builds.
+   */
+  hasPassword?: boolean;
   createdAt: string;
 }
 
@@ -149,6 +157,12 @@ export interface AuthResponse {
 
 export interface TwoFactorChallenge {
   twoFactorRequired: true;
+  challengeToken: string;
+}
+
+/** Sign-in of an account that never confirmed its email: a code was emailed (POST /auth/email/verify). */
+export interface EmailChallenge {
+  emailVerificationRequired: true;
   challengeToken: string;
 }
 
