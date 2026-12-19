@@ -1,0 +1,39 @@
+import { GOOGLE_SIGN_IN_ENABLED, useGoogleSignIn } from "../../lib/google";
+import { AuthShell, AuthTitle, FormAlert, GoogleButton, PillLink } from "../auth-shell";
+
+/**
+ * The front door for logged-out visitors (route "/"), after N26's welcome
+ * screen: photos, then sign up with Google, sign up with email, or sign in.
+ * Returning users who sign out or open a dashboard link go straight to
+ * /login instead (see App.tsx).
+ */
+export default function WelcomePage() {
+  const google = useGoogleSignIn();
+
+  return (
+    <AuthShell
+      hero={{
+        title: "Your health, in your hands.",
+        subtitle: "One Karevo ID for your records, prescriptions and clinic visits.",
+      }}
+    >
+      <div className="hidden lg:block">
+        <AuthTitle
+          title="Welcome to Karevo"
+          reason="One ID for your records, prescriptions and clinic visits. Creating yours takes about a minute."
+        />
+      </div>
+      <FormAlert>{google.error}</FormAlert>
+      <div className="space-y-3">
+        {GOOGLE_SIGN_IN_ENABLED && <GoogleButton label="Sign up with Google" busy={google.busy} onClick={google.signIn} />}
+        <PillLink to="/register" variant="primary">
+          Open an account
+        </PillLink>
+        <PillLink to="/login">I already have an account</PillLink>
+      </div>
+      <p className="mt-5 text-center text-12 leading-relaxed text-ink-soft">
+        By continuing, you agree to Karevo&apos;s Terms of Service and Privacy Policy.
+      </p>
+    </AuthShell>
+  );
+}

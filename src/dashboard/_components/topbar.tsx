@@ -11,6 +11,7 @@ import {
   Activity01Icon,
 } from "@hugeicons/core-free-icons";
 import ThemeToggle from "./themetoggle";
+import { UserAvatar } from "./UserAvatar";
 import { useAuth } from "../../context/AuthContext";
 import { api, timeAgo, type ActivityView, type ConsentView, type Page } from "../../lib/api";
 
@@ -129,12 +130,6 @@ export default function TopBar({
 
   const name = user?.name ?? "there";
   const firstName = name.split(" ")[0];
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
 
   const actionButton = action && (
     <ActionPill action={action} />
@@ -154,9 +149,9 @@ export default function TopBar({
                   setProfileOpen((v) => !v);
                   setNotifsOpen(false);
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-semibold text-white shadow-sm"
+                className="rounded-full shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {initials || "K"}
+                <UserAvatar className="h-10 w-10 text-sm" />
               </button>
               {profileOpen && <ProfileMenu align="left" onClose={() => setProfileOpen(false)} onLogout={() => { logout(); navigate("/login"); }} />}
             </div>
@@ -240,7 +235,7 @@ export default function TopBar({
 
             {/* Desktop avatar */}
             <div className="relative hidden lg:block">
-              <DesktopProfile initials={initials} onLogout={() => { logout(); navigate("/login"); }} />
+              <DesktopProfile onLogout={() => { logout(); navigate("/login"); }} />
             </div>
           </div>
         </div>
@@ -322,7 +317,7 @@ function ProfileMenu({ align, onClose, onLogout }: { align: "left" | "right"; on
   );
 }
 
-function DesktopProfile({ initials, onLogout }: { initials: string; onLogout: () => void }) {
+function DesktopProfile({ onLogout }: { onLogout: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -338,9 +333,9 @@ function DesktopProfile({ initials, onLogout }: { initials: string; onLogout: ()
         type="button"
         aria-label="Profile menu"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-semibold text-white shadow-sm"
+        className="rounded-full shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {initials || "K"}
+        <UserAvatar className="h-10 w-10 text-sm" />
       </button>
       {open && <ProfileMenu align="right" onClose={() => setOpen(false)} onLogout={onLogout} />}
     </div>

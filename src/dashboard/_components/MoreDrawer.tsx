@@ -15,6 +15,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { useTour } from "./DashboardTour";
 import { StatusBadge } from "./kit";
+import { UserAvatar } from "./UserAvatar";
 
 type Item = { label: string; description: string; icon: IconSvgElement; href: string };
 
@@ -131,14 +132,6 @@ export function MoreDrawer({
     if (dy > CLOSE_DISTANCE || velocity > 0.6) onClose();
   }
 
-  const initials =
-    (user?.name ?? "")
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase())
-      .join("") || "K";
-
   return (
     <div className="lg:hidden" inert={!open} aria-hidden={!open}>
       {/* Backdrop */}
@@ -156,7 +149,7 @@ export function MoreDrawer({
         aria-modal="true"
         aria-label="More"
         className={`fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-[28px] bg-paper shadow-[0_-12px_40px_-12px_rgba(21,18,43,0.35)] ${
-          dragging ? "" : "transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          dragging ? "" : "transition-transform duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]"
         } motion-reduce:transition-none`}
         style={{
           transform: open ? `translateY(${dragY}px)` : "translateY(100%)",
@@ -182,9 +175,7 @@ export function MoreDrawer({
             onClick={() => go("/dashboard/profile")}
             className="flex w-full items-center gap-4 rounded-[24px] bg-card p-4 text-left shadow-[0_4px_16px_-8px_rgba(21,18,43,0.15)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="kv-display flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-16 font-bold text-white dark:bg-brand-500">
-              {initials}
-            </span>
+            <UserAvatar className="h-12 w-12 text-16" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-16 font-semibold text-ink">{user?.name ?? "Your account"}</span>
               <span className="mt-0.5 flex items-center gap-2">

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage, timeAgo, type PreferencesView, type SessionView } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
+import { googleStepError, useGoogleCode } from "../../lib/google";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity01Icon,
@@ -176,14 +177,21 @@ function SettingsRow({
 /* Modals                                                                   */
 /* ---------------------------------------------------------------------- */
 
+type PinChange = { currentPin?: string; password?: string; googleCode?: string; newPin: string };
+
 function PinModal({
   open,
   onOpenChange,
   onConfirm,
+  passwordless,
+  requestGoogleCode,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (body: { currentPin?: string; password?: string; newPin: string }) => Promise<void>;
+  onConfirm: (body: PinChange) => Promise<void>;
+  /** Made with Google, no password: a first PIN is confirmed with Google instead. */
+  passwordless: boolean;
+  requestGoogleCode: () => Promise<string>;
 }) {
   const [current, setCurrent] = useState("");
   const [firstPin, setFirstPin] = useState(false);
@@ -206,18 +214,24 @@ function PinModal({
     }
   }, [open]);
 
+  const withGoogle = firstPin && passwordless;
+
   async function handleSubmit() {
-    if (firstPin ? !password : current.length < 4) {
+    if (firstPin ? !withGoogle && !password : current.length < 4) {
       return setError(firstPin ? "Enter your account password." : "Enter your current pin.");
     }
     if (next.length !== 4) return setError("Your new pin must be 4 digits.");
     if (next !== confirm) return setError("New pins don't match.");
+    // Google's popup has to open straight from the click, before any await.
+    const body: Promise<PinChange> = withGoogle
+      ? requestGoogleCode().then((googleCode) => ({ googleCode, newPin: next }))
+      : Promise.resolve(firstPin ? { password, newPin: next } : { currentPin: current, newPin: next });
     setError("");
     setSaving(true);
     try {
-      await onConfirm(firstPin ? { password, newPin: next } : { currentPin: current, newPin: next });
+      await onConfirm(await body);
     } catch (e) {
-      setError(errorMessage(e));
+      setError(googleStepError(e) ?? "");
     } finally {
       setSaving(false);
     }
@@ -241,7 +255,9 @@ function PinModal({
         </DialogHeader>
 
         <div className="space-y-3 py-1">
-          {firstPin ? (
+          {withGoogle ? (
+            <p className="text-13 text-muted-foreground">Google will ask you to confirm it&apos;s you.</p>
+          ) : firstPin ? (
             <div>
               <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
                 Account password
@@ -277,7 +293,11 @@ function PinModal({
             }}
             className="text-12 font-medium text-primary hover:underline"
           >
-            {firstPin ? "I already have a pin" : "Haven't set a pin yet? Use your password"}
+            {firstPin
+              ? "I already have a pin"
+              : passwordless
+                ? "Haven't set a pin yet? Confirm with Google"
+                : "Haven't set a pin yet? Use your password"}
           </button>
           <div>
             <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
@@ -342,7 +362,7 @@ function PinModal({
             disabled={saving}
             className="bg-brand-600 hover:bg-brand-700"
           >
-            {saving ? "Saving…" : "Save new pin"}
+            {saving ? "Saving…" : withGoogle ? "Confirm with Google and save" : "Save new pin"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -704,7 +724,8 @@ function TermsOfServiceModal({
 export default function SettingsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const google = useGoogleCode();
   const sessions = useQuery({
     queryKey: ["sessions"],
     queryFn: () => api<SessionView[]>("/me/sessions"),
@@ -742,7 +763,7 @@ export default function SettingsPage() {
     removeSession.mutate(device);
   }
 
-  async function handlePinUpdated(body: { currentPin?: string; password?: string; newPin: string }) {
+  async function handlePinUpdated(body: PinChange) {
     await api("/me/pin", { method: "PUT", body });
     setPinModalOpen(false);
     fireToast("Pin updated");
@@ -901,6 +922,8 @@ export default function SettingsPage() {
         open={pinModalOpen}
         onOpenChange={setPinModalOpen}
         onConfirm={handlePinUpdated}
+        passwordless={user?.hasPassword === false}
+        requestGoogleCode={google.requestCode}
       />
       <DevicesModal
         open={devicesModalOpen}

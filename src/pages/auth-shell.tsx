@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, CheckIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import logo from "../assets/logo.png";
+import { cn } from "../lib/utils";
+import { PhotoSlideshow } from "./photo-slideshow";
 
 /**
  * logo.png is a 3375px square with the wordmark in a thin band across the
@@ -29,40 +32,80 @@ const BENEFITS = [
 ];
 
 /**
- * Sign-in / sign-up frame. Desktop: a full-height brand panel on the left (the
- * one brand moment) and a calm form column on the right. Mobile: the form only.
+ * Sign-in / sign-up frame.
+ *
+ * Desktop: photos on the left with the brand promise over them, and a calm
+ * form column on the right.
+ *
+ * Mobile: the form only, under the logo. With `hero`, the welcome layout
+ * instead: full-screen photos with the hero line over them, and the children
+ * in a sheet at the bottom.
  */
-export function AuthShell({ children }: { children: ReactNode }) {
+export function AuthShell({
+  children,
+  hero,
+}: {
+  children: ReactNode;
+  hero?: { title: ReactNode; subtitle?: ReactNode };
+}) {
   return (
     <main className="min-h-dvh bg-paper text-ink antialiased">
       <div className="grid min-h-dvh lg:grid-cols-2">
-        <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand-700 px-12 py-12 text-white lg:flex xl:px-16">
-          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand-500/40 blur-3xl" />
+        <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand-950 px-12 py-12 text-white lg:flex xl:px-16">
+          <PhotoSlideshow className="absolute inset-0" />
+          {/* Brand-tinted shade so the words stay readable over every photo. */}
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-brand-950/95 via-brand-950/40 to-brand-950/30" />
           <Wordmark className="relative h-12 xl:h-14" invert />
 
           <div className="relative max-w-md">
             <h2 className="kv-display text-[40px] font-bold leading-[1.1] tracking-tight">Your health, in your hands.</h2>
-            <ul className="mt-10 space-y-5" aria-label="What you get with Karevo">
+            <ul className="mt-8 space-y-4" aria-label="What you get with Karevo">
               {BENEFITS.map((b) => (
                 <li key={b} className="flex items-center gap-4 text-16 text-white/90">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm">
                     <HugeiconsIcon icon={CheckIcon} size={18} strokeWidth={2} aria-hidden />
                   </span>
                   {b}
                 </li>
               ))}
             </ul>
+            <p className="mt-10 flex items-center gap-2 text-14 text-white/75">
+              <HugeiconsIcon icon={SecurityCheckIcon} size={18} aria-hidden />
+              Your health information is encrypted and private.
+            </p>
           </div>
-
-          <p className="relative flex items-center gap-2 text-14 text-white/75">
-            <HugeiconsIcon icon={SecurityCheckIcon} size={18} aria-hidden />
-            Your health information is encrypted and private.
-          </p>
         </aside>
 
-        <section className="flex min-h-dvh flex-col px-6 py-8 sm:px-10 lg:justify-center lg:px-16">
-          <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col lg:flex-none">
-            <Wordmark className="mb-8 h-10 sm:h-11 lg:hidden" />
+        <section
+          className={cn(
+            "relative flex min-h-dvh flex-col lg:justify-center lg:px-16",
+            hero ? "bg-brand-950 lg:bg-transparent" : "px-6 py-8 sm:px-10",
+          )}
+        >
+          {hero && (
+            <>
+              <PhotoSlideshow className="absolute inset-0 lg:hidden" />
+              <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
+              <div aria-hidden className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/25 to-transparent lg:hidden" />
+              <header className="relative px-6 pt-[max(env(safe-area-inset-top),1.5rem)] lg:hidden">
+                <Wordmark className="h-9" invert />
+              </header>
+              <div className="relative mt-auto px-6 pb-7 pt-10 lg:hidden">
+                <p className="kv-display text-[34px] font-bold leading-[1.08] tracking-tight text-white">{hero.title}</p>
+                {hero.subtitle && <p className="mt-3 max-w-sm text-16 leading-relaxed text-white/85">{hero.subtitle}</p>}
+              </div>
+            </>
+          )}
+
+          <div
+            className={cn(
+              "mx-auto flex w-full max-w-[420px] flex-col",
+              hero
+                ? "relative max-lg:max-w-none rounded-t-[28px] bg-paper px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-6 lg:rounded-none lg:bg-transparent lg:p-0"
+                : "flex-1 lg:flex-none",
+            )}
+          >
+            {!hero && <Wordmark className="mb-8 h-10 sm:h-11 lg:hidden" />}
             {children}
           </div>
         </section>
@@ -101,6 +144,73 @@ export function FormAlert({ children }: { children?: ReactNode }) {
     <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl bg-danger-soft p-4 text-danger">
       <HugeiconsIcon icon={Alert02Icon} size={20} className="mt-0.5 shrink-0" aria-hidden />
       <p className="text-14 leading-5">{children}</p>
+    </div>
+  );
+}
+
+/** Google's standard four-colour "G" (Google sign-in branding guidelines: use it unaltered). */
+function GoogleG() {
+  return (
+    <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden>
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+/** Outlined pill with the Google "G", the same size as the other auth buttons. */
+export function GoogleButton({ label, busy, onClick }: { label: string; busy?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      className="flex h-14 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-ink/80 bg-card px-6 text-16 font-semibold text-ink transition-[background-color,transform] hover:bg-muted active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 dark:border-ink-soft"
+    >
+      <GoogleG />
+      {busy ? "Waiting for Google…" : label}
+    </button>
+  );
+}
+
+const pillLinkVariant = {
+  primary:
+    "bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgba(59,0,197,0.45)] hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400",
+  secondary: "bg-muted text-brand-700 hover:bg-cloud dark:text-brand-300",
+} as const;
+
+/** A link that looks like the large auth buttons (PillButton, size lg). */
+export function PillLink({
+  to,
+  variant = "secondary",
+  children,
+}: {
+  to: string;
+  variant?: keyof typeof pillLinkVariant;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className={cn(
+        "flex h-14 w-full items-center justify-center rounded-full px-6 text-16 font-semibold transition-[background-color,transform] active:scale-[0.98]",
+        pillLinkVariant[variant],
+      )}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** "or" between the Google button and the email form. */
+export function OrDivider({ label = "or" }: { label?: string }) {
+  return (
+    <div className="my-6 flex items-center gap-4 text-13 text-ink-soft" role="separator">
+      <span className="h-px flex-1 bg-cloud" />
+      {label}
+      <span className="h-px flex-1 bg-cloud" />
     </div>
   );
 }

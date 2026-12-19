@@ -1,22 +1,27 @@
-import { ApiError } from "../../lib/api";
+import { api, ApiError, errorMessage } from "../../lib/api";
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { EyeIcon, EyeOffIcon } from "@hugeicons/core-free-icons";
-import { PillButton } from "../../dashboard/_components/kit";
-import { AuthShell, AuthTitle, FieldLabel, FormAlert } from "../auth-shell";
+import { BackButton, PillButton } from "../../dashboard/_components/kit";
+import { GOOGLE_SIGN_IN_ENABLED, useGoogleSignIn } from "../../lib/google";
+import { AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert, GoogleButton, OrDivider, PillLink } from "../auth-shell";
+import { CodeInput, ResendButton } from "../auth-inputs";
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, confirmEmail } = useAuth();
+  const google = useGoogleSignIn();
   const [email, setEmail] = useState("");
-  const [forgotOpen, setForgotOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  // Set when the account has never confirmed its email: a code was emailed, and this proves the password was right.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,12 +29,18 @@ const LoginPage = () => {
 
     if (!email.trim() && !password) return setError("Enter your email address and password.");
     if (!email.trim()) return setError("Enter your email address.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter a valid email address.");
     if (!password) return setError("Enter your password to sign in.");
 
     setIsLoading(true);
     try {
-      await login(email, password);
+      const outcome = await login(email.trim(), password);
+      if (outcome.kind === "confirmEmail") {
+        setPassword(""); // not needed any more; the challenge token stands for it
+        setCode("");
+        setChallenge(outcome.challengeToken);
+        return;
+      }
       navigate("/dashboard");
     } catch (err) {
       setError(
@@ -42,13 +53,108 @@ const LoginPage = () => {
     }
   };
 
+  function backToSignIn(message = "") {
+    setChallenge(null);
+    setCode("");
+    setError(message);
+  }
+
+  async function submitCode(value: string) {
+    if (!challenge) return;
+    if (value.length !== 6) return setError("Enter the 6-digit code from the email.");
+    setIsLoading(true);
+    setError("");
+    try {
+      await confirmEmail(challenge, value);
+      navigate("/dashboard");
+    } catch (err) {
+      // 401: the 15 minutes to confirm ran out (or the account changed). Start again from the password.
+      if (err instanceof ApiError && err.status === 401) backToSignIn(err.message);
+      else setError(errorMessage(err, "We couldn't check that code. Please try again."));
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function resendCode(): Promise<boolean> {
+    if (!challenge) return false;
+    try {
+      await api("/auth/email/resend", { method: "POST", body: { challengeToken: challenge }, noRetry: true });
+      setError("");
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) backToSignIn(err.message);
+      else setError(errorMessage(err, "We couldn't send the email. Please try again."));
+      return false;
+    }
+  }
+
+  if (challenge) {
+    return (
+      <AuthShell>
+        <div className="mb-8">
+          <BackButton onClick={() => backToSignIn()} label="Back to sign in" />
+        </div>
+        <AuthTitle
+          title="Confirm your email"
+          reason={`We've sent a 6-digit code to ${email.trim().toLowerCase()}. This keeps your account safe, and you only need to do it once.`}
+        />
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitCode(code);
+          }}
+          noValidate
+          className="flex flex-1 flex-col"
+        >
+          <div>
+            <FieldLabel htmlFor="code">6-digit code</FieldLabel>
+            <CodeInput id="code" value={code} onChange={setCode} onComplete={submitCode} disabled={isLoading} invalid={Boolean(error)} />
+            <FieldError>{error}</FieldError>
+            <p className="mt-4 text-14 leading-relaxed text-ink-soft">
+              The code works for 10 minutes. Can&apos;t find the email? Check your spam folder.
+            </p>
+            <div className="mt-4">
+              <ResendButton onResend={resendCode} />
+            </div>
+          </div>
+          <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+            <PillButton type="submit" size="lg" block disabled={isLoading}>
+              {isLoading ? "Checking…" : "Confirm and sign in"}
+            </PillButton>
+          </div>
+        </form>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell>
-      <AuthTitle title="Welcome back" reason="Sign in with the email and password you used to create your Karevo ID." />
+      <AuthTitle
+        title="Welcome back"
+        reason={
+          GOOGLE_SIGN_IN_ENABLED
+            ? "Sign in with Google, or with the email and password you used to create your Karevo ID."
+            : "Sign in with the email and password you used to create your Karevo ID."
+        }
+      />
+
+      <FormAlert>{error || google.error}</FormAlert>
+      {GOOGLE_SIGN_IN_ENABLED && (
+        <>
+          <GoogleButton
+            label="Continue with Google"
+            busy={google.busy}
+            onClick={() => {
+              setError("");
+              google.signIn();
+            }}
+          />
+          <OrDivider label="or use your email" />
+        </>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
-        <FormAlert>{error}</FormAlert>
-
         <div className="space-y-5">
           <div>
             <FieldLabel htmlFor="email">Email address</FieldLabel>
@@ -88,19 +194,13 @@ const LoginPage = () => {
                 <HugeiconsIcon icon={isPasswordVisible ? EyeOffIcon : EyeIcon} size={18} />
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setForgotOpen((v) => !v)}
-              className="mt-3 text-14 font-semibold text-brand-700 dark:text-brand-300"
+            <Link
+              to="/forgot-password"
+              state={{ email: email.trim() }}
+              className="mt-3 inline-block text-14 font-semibold text-brand-700 dark:text-brand-300"
             >
               Forgot password?
-            </button>
-            {forgotOpen && (
-              <p className="mt-2 text-14 text-ink-soft">
-                Password reset by email isn&apos;t available in the beta yet. Message the Karevo team from the email you
-                signed up with and we&apos;ll help you get back in.
-              </p>
-            )}
+            </Link>
           </div>
         </div>
 
@@ -108,12 +208,7 @@ const LoginPage = () => {
           <PillButton type="submit" size="lg" block disabled={isLoading}>
             {isLoading ? "Signing in…" : "Sign in"}
           </PillButton>
-          <Link
-            to="/register"
-            className="flex h-14 w-full items-center justify-center rounded-full bg-muted text-16 font-semibold text-brand-700 transition-colors hover:bg-cloud dark:text-brand-300"
-          >
-            I'm new to Karevo
-          </Link>
+          <PillLink to="/">I&apos;m new to Karevo</PillLink>
         </div>
       </form>
     </AuthShell>

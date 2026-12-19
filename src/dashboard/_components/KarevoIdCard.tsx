@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { UserIcon, FlipHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useAuth } from "../../context/AuthContext";
+import { avatarSrc } from "../../lib/avatars";
 
 /* Fixed "physical card" branding — not app theme colors, so these stay as
    literals the same way a real ID card's print colors don't re-theme. */
@@ -57,6 +58,7 @@ export function KarevoIdCard() {
 
   const [firstName, ...rest] = (user?.name ?? "Karevo User").split(" ");
   const lastName = rest.join(" ") || "—";
+  const photo = avatarSrc(user?.avatar);
   const karevoId = user?.karevoId ?? "—";
 
   const fields = [
@@ -119,10 +121,16 @@ export function KarevoIdCard() {
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="relative flex h-[62px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-white/25 bg-white/[0.08]">
-                    <HugeiconsIcon icon={UserIcon} size={28} className="text-white/40" />
-                    <span className="kv-mono absolute bottom-0.5 text-5 uppercase tracking-wider text-white/35">
-                      PHOTO
-                    </span>
+                    {photo ? (
+                      <img src={photo} alt="" draggable={false} className="h-full w-full object-cover" />
+                    ) : (
+                      <>
+                        <HugeiconsIcon icon={UserIcon} size={28} className="text-white/40" />
+                        <span className="kv-mono absolute bottom-0.5 text-5 uppercase tracking-wider text-white/35">
+                          PHOTO
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1.5">
                     {fields.map((f) => (

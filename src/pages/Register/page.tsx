@@ -1,64 +1,96 @@
-import { ApiError } from "../../lib/api";
+import { api, ApiError, errorMessage } from "../../lib/api";
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { EyeIcon, EyeOffIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert } from "../auth-shell";
+import { CodeInput, NewPasswordFields, ResendButton } from "../auth-inputs";
+import { newPasswordProblem } from "../password-rules";
 
 /*
- * Sign-up asks one question per screen (design guidelines: "Question"
- * template): name, email, password, then terms. Nothing is sent until the last
- * step, which makes the same single register() call as before.
+ * Email sign-up, reached from the welcome screen ("/"). One question per
+ * screen (design guidelines: "Question" template): name, email, the code we
+ * email to prove the address, password, then terms.
+ *
+ * The code step is the API's sign-up flow: POST /auth/register/start emails a
+ * code, POST /auth/register/verify swaps the right code for a one-time
+ * signupToken, and POST /auth/register needs that token. The answer to
+ * "start" is the same whether or not the address already has an account (its
+ * owner gets a "you already have an account" email instead of a code), which
+ * is why the copy says "we've sent an email" rather than promising a code.
  */
 
-type Step = "name" | "email" | "password" | "terms";
-const STEPS: Step[] = ["name", "email", "password", "terms"];
+type Step = "name" | "email" | "code" | "password" | "terms";
+const STEPS: Step[] = ["name", "email", "code", "password", "terms"];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function strengthOf(pwd: string) {
-  if (!pwd) return 0;
-  let s = 0;
-  if (pwd.length >= 8) s++;
-  if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) s++;
-  if (/\d/.test(pwd)) s++;
-  if (/[^a-zA-Z\d]/.test(pwd)) s++;
-  return s;
-}
-
-const STRENGTH = [
-  { label: "Too weak", bar: "bg-danger" },
-  { label: "Weak", bar: "bg-danger" },
-  { label: "Fair", bar: "bg-warning" },
-  { label: "Good", bar: "bg-success" },
-  { label: "Strong", bar: "bg-success" },
-];
+const normalise = (email: string) => email.trim().toLowerCase();
 
 const RegisterPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { register } = useAuth();
   const [step, setStep] = useState<Step>("name");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  // The address the code proved, and the token for it: changing the email means confirming again.
+  const [verified, setVerified] = useState<{ email: string; signupToken: string } | null>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [fieldError, setFieldError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const index = STEPS.indexOf(step);
-  const strength = strengthOf(password);
+  const emailConfirmed = verified !== null && verified.email === normalise(email);
 
-  function goBack() {
+  function goTo(next: Step) {
     setFieldError("");
     setSubmitError("");
-    if (index === 0) navigate("/login");
-    else setStep(STEPS[index - 1]);
+    setStep(next);
+  }
+
+  function goBack() {
+    if (step === "password") return goTo("email"); // the code is done; back to the address it proved
+    if (index > 0) return goTo(STEPS[index - 1]);
+    // First question: back to the screen they came from (welcome or sign-in),
+    // or to the welcome screen if they opened this link directly.
+    if (location.key !== "default") navigate(-1);
+    else navigate("/", { replace: true });
+  }
+
+  /** Emails a code to the address. True when it went out. */
+  async function sendCode(): Promise<boolean> {
+    try {
+      await api("/auth/register/start", { method: "POST", body: { email: normalise(email) }, noRetry: true });
+      return true;
+    } catch (err) {
+      setFieldError(errorMessage(err, "We couldn't send the email. Please try again."));
+      return false;
+    }
+  }
+
+  async function verifyCode(value: string) {
+    if (value.length !== 6) return setFieldError("Enter the 6-digit code from the email.");
+    setIsLoading(true);
+    setFieldError("");
+    try {
+      const { signupToken } = await api<{ signupToken: string }>("/auth/register/verify", {
+        method: "POST",
+        body: { email: normalise(email), code: value },
+        noRetry: true,
+      });
+      setVerified({ email: normalise(email), signupToken });
+      setCode("");
+      goTo("password");
+    } catch (err) {
+      setFieldError(errorMessage(err, "We couldn't check that code. Please try again."));
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   async function handleContinue(e: React.FormEvent) {
@@ -68,23 +100,33 @@ const RegisterPage = () => {
 
     if (step === "name") {
       if (!name.trim()) return setFieldError("Enter your full name.");
-      return setStep("email");
+      return goTo("email");
     }
     if (step === "email") {
       if (!email.trim()) return setFieldError("Enter your email address.");
-      if (!EMAIL_RE.test(email)) return setFieldError("That doesn't look like an email address.");
-      return setStep("password");
+      if (!EMAIL_RE.test(email.trim())) return setFieldError("That doesn't look like an email address.");
+      if (emailConfirmed) return goTo("password");
+      setIsLoading(true);
+      const sent = await sendCode();
+      setIsLoading(false);
+      if (sent) {
+        setCode("");
+        goTo("code");
+      }
+      return;
     }
+    if (step === "code") return verifyCode(code);
     if (step === "password") {
-      if (password.length < 8) return setFieldError("Use at least 8 characters.");
-      if (password !== confirmPassword) return setFieldError("The two passwords don't match.");
-      return setStep("terms");
+      const problem = newPasswordProblem(password, confirmPassword);
+      if (problem) return setFieldError(problem);
+      return goTo("terms");
     }
 
     if (!agreed) return setFieldError("Tick the box to agree before creating your account.");
+    if (!verified || !emailConfirmed) return goTo("email");
     setIsLoading(true);
     try {
-      await register(email, password, name.trim());
+      await register({ name: name.trim(), email: verified.email, password, signupToken: verified.signupToken });
       navigate("/dashboard");
     } catch (err) {
       const message =
@@ -92,7 +134,10 @@ const RegisterPage = () => {
       setSubmitError(message);
       // Send them back to the question the server rejected, if we can tell which.
       if (err instanceof ApiError && err.fields) {
-        if (err.fields.email) setStep("email");
+        if (err.fields.signupToken) {
+          setVerified(null); // the confirmation expired: email a fresh code
+          setStep("email");
+        } else if (err.fields.email) setStep("email");
         else if (err.fields.password) setStep("password");
         else if (err.fields.name) setStep("name");
       }
@@ -103,15 +148,30 @@ const RegisterPage = () => {
 
   const copy: Record<Step, { title: string; reason: string }> = {
     name: { title: "What's your name?", reason: "Use the name on your ID, so clinics can match you to your records." },
-    email: { title: "What's your email?", reason: "You'll sign in with it, and we'll tell you there when someone asks to see your records." },
+    email: {
+      title: "What's your email?",
+      reason: "You'll sign in with it, and we'll tell you there when someone asks to see your records. We'll send a code to check it's yours.",
+    },
+    code: {
+      title: "Check your email",
+      reason: `We've sent an email to ${normalise(email)}. Enter the 6-digit code from it to confirm the address is yours.`,
+    },
     password: { title: "Create a password", reason: "At least 8 characters. A mix of letters, numbers and symbols is strongest." },
     terms: { title: "One last thing", reason: "Please read and agree to how Karevo handles your health information." },
+  };
+
+  const buttonLabel: Record<Step, string> = {
+    name: "Continue",
+    email: isLoading ? "Sending the code…" : "Continue",
+    code: isLoading ? "Checking…" : "Confirm",
+    password: "Continue",
+    terms: isLoading ? "Creating your account…" : "Create my account",
   };
 
   return (
     <AuthShell>
       <div className="mb-8 flex items-center gap-4">
-        <BackButton onClick={goBack} label={index === 0 ? "Back to sign in" : "Previous question"} />
+        <BackButton onClick={goBack} label={index === 0 ? "Back" : "Previous question"} />
         <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} aria-label="Sign-up progress">
           {STEPS.map((s, i) => (
             <span key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= index ? "bg-brand-600 dark:bg-brand-400" : "bg-cloud"}`} />
@@ -154,65 +214,39 @@ const RegisterPage = () => {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={isLoading}
               aria-invalid={Boolean(fieldError)}
             />
             <FieldError>{fieldError}</FieldError>
           </div>
         )}
 
-        {step === "password" && (
-          <div className="space-y-5">
-            <div>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoFocus
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-invalid={Boolean(fieldError)}
-                  className="pr-14"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card text-ink-soft transition-colors hover:text-ink"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  <HugeiconsIcon icon={showPassword ? EyeOffIcon : EyeIcon} size={18} />
-                </button>
-              </div>
-              {password && (
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="flex flex-1 gap-1.5">
-                    {[0, 1, 2, 3].map((i) => (
-                      <span key={i} className={`h-1.5 flex-1 rounded-full ${i < strength ? STRENGTH[strength].bar : "bg-cloud"}`} />
-                    ))}
-                  </div>
-                  <span className="w-16 text-right text-13 text-ink-soft">{STRENGTH[strength].label}</span>
-                </div>
-              )}
+        {step === "code" && (
+          <div>
+            <FieldLabel htmlFor="code">6-digit code</FieldLabel>
+            <CodeInput id="code" value={code} onChange={setCode} onComplete={verifyCode} disabled={isLoading} invalid={Boolean(fieldError)} />
+            <FieldError>{fieldError}</FieldError>
+            <p className="mt-4 text-14 leading-relaxed text-ink-soft">
+              The code works for 10 minutes. Can&apos;t find the email? Check your spam folder.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <ResendButton onResend={sendCode} />
+              <button type="button" onClick={() => goTo("email")} className="text-14 font-semibold text-brand-700 dark:text-brand-300">
+                Change email
+              </button>
             </div>
+          </div>
+        )}
 
-            <div>
-              <FieldLabel htmlFor="confirmPassword">Type it again</FieldLabel>
-              <Input
-                id="confirmPassword"
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                aria-invalid={Boolean(fieldError)}
-              />
-              {password && confirmPassword === password && (
-                <p className="mt-2 flex items-center gap-1.5 text-13 text-success">
-                  <HugeiconsIcon icon={Tick02Icon} size={16} />
-                  Passwords match
-                </p>
-              )}
-            </div>
+        {step === "password" && (
+          <div>
+            <NewPasswordFields
+              password={password}
+              confirm={confirmPassword}
+              onPasswordChange={setPassword}
+              onConfirmChange={setConfirmPassword}
+              invalid={Boolean(fieldError)}
+            />
             <FieldError>{fieldError}</FieldError>
           </div>
         )}
@@ -240,7 +274,7 @@ const RegisterPage = () => {
               </div>
               <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-15 text-ink-soft">Email</span>
-                <span className="truncate text-15 font-medium text-ink">{email}</span>
+                <span className="truncate text-15 font-medium text-ink">{normalise(email)}</span>
               </div>
             </div>
           </div>
@@ -248,16 +282,8 @@ const RegisterPage = () => {
 
         <div className="mt-auto space-y-3 pt-10 lg:mt-10">
           <PillButton type="submit" size="lg" block disabled={isLoading}>
-            {step === "terms" ? (isLoading ? "Creating your account…" : "Create my account") : "Continue"}
+            {buttonLabel[step]}
           </PillButton>
-          {index === 0 && (
-            <Link
-              to="/login"
-              className="flex h-14 w-full items-center justify-center rounded-full bg-muted text-16 font-semibold text-brand-700 transition-colors hover:bg-cloud dark:text-brand-300"
-            >
-              I already have an account
-            </Link>
-          )}
         </div>
       </form>
     </AuthShell>
