@@ -103,7 +103,7 @@ export default function DashboardHome() {
             <span className="text-15 text-ink-soft">Karevo ID</span>
             {status && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}
           </div>
-          <p className="kv-display mt-1 text-32 font-bold leading-tight tracking-tight text-ink tabular-nums sm:text-38">
+          <p className="kv-display mt-1 whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight text-ink tabular-nums min-[360px]:text-32 sm:text-38">
             {karevoId ?? "—"}
           </p>
 
