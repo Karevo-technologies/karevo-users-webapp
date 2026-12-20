@@ -8,7 +8,8 @@ import { EyeIcon, EyeOffIcon } from "@hugeicons/core-free-icons";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { GOOGLE_SIGN_IN_ENABLED, useGoogleSignIn } from "../../lib/google";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert, GoogleButton, OrDivider, PillLink } from "../auth-shell";
-import { CodeInput, ResendButton } from "../auth-inputs";
+import { MailArt } from "../auth-art";
+import { CodeInput, OpenEmailLink, ResendButton } from "../auth-inputs";
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -91,7 +92,7 @@ const LoginPage = () => {
 
   if (challenge) {
     return (
-      <AuthShell>
+      <AuthShell art={{ image: <MailArt />, title: "Keep your code to yourself", text: "Only type it on Karevo. We'll never call or message you to ask for it." }}>
         <div className="mb-8 short:mb-5">
           <BackButton onClick={() => backToSignIn()} label="Back to sign in" />
         </div>
@@ -122,6 +123,7 @@ const LoginPage = () => {
             <PillButton type="submit" size="lg" block disabled={isLoading}>
               {isLoading ? "Checking…" : "Confirm and sign in"}
             </PillButton>
+            <OpenEmailLink email={email} />
           </AuthActions>
         </form>
       </AuthShell>

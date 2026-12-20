@@ -5,7 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert } from "../auth-shell";
-import { CodeInput, NewPasswordFields, ResendButton } from "../auth-inputs";
+import { ConfirmedArt, MailArt } from "../auth-art";
+import { CodeInput, NewPasswordFields, OpenEmailLink, ResendButton } from "../auth-inputs";
 import { newPasswordProblem } from "../password-rules";
 
 /*
@@ -37,6 +38,8 @@ const RegisterPage = () => {
   const [code, setCode] = useState("");
   // The address the code proved, and the token for it: changing the email means confirming again.
   const [verified, setVerified] = useState<{ email: string; signupToken: string } | null>(null);
+  // Right after the code is accepted, a short "email confirmed" screen before the password.
+  const [justConfirmed, setJustConfirmed] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -86,6 +89,7 @@ const RegisterPage = () => {
       setVerified({ email: normalise(email), signupToken });
       setCode("");
       goTo("password");
+      setJustConfirmed(true);
     } catch (err) {
       setFieldError(errorMessage(err, "We couldn't check that code. Please try again."));
     } finally {
@@ -146,6 +150,19 @@ const RegisterPage = () => {
     }
   }
 
+  if (justConfirmed) {
+    return (
+      <AuthShell art={{ large: true, image: <ConfirmedArt />, title: "Nearly there", text: "Next, a password that only you know. Then your Karevo ID is ready." }}>
+        <AuthTitle title="Email confirmed" reason={`${normalise(email)} is yours. Now let's protect your account with a password.`} />
+        <AuthActions>
+          <PillButton size="lg" block autoFocus onClick={() => setJustConfirmed(false)}>
+            Continue
+          </PillButton>
+        </AuthActions>
+      </AuthShell>
+    );
+  }
+
   const copy: Record<Step, { title: string; reason: string }> = {
     name: { title: "What's your name?", reason: "Use the name on your ID, so clinics can match you to your records." },
     email: {
@@ -169,7 +186,13 @@ const RegisterPage = () => {
   };
 
   return (
-    <AuthShell>
+    <AuthShell
+      art={
+        step === "code"
+          ? { image: <MailArt />, title: "Keep your code to yourself", text: "Only type it on Karevo. We'll never call or message you to ask for it." }
+          : undefined
+      }
+    >
       <div className="mb-8 flex items-center gap-4 short:mb-5">
         <BackButton onClick={goBack} label={index === 0 ? "Back" : "Previous question"} />
         <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} aria-label="Sign-up progress">
@@ -284,6 +307,7 @@ const RegisterPage = () => {
           <PillButton type="submit" size="lg" block disabled={isLoading}>
             {buttonLabel[step]}
           </PillButton>
+          {step === "code" && <OpenEmailLink email={email} />}
         </AuthActions>
       </form>
     </AuthShell>

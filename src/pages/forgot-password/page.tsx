@@ -5,7 +5,8 @@ import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, PillLink } from "../auth-shell";
-import { ResendButton } from "../auth-inputs";
+import { MailArt } from "../auth-art";
+import { OpenEmailLink, ResendButton } from "../auth-inputs";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -50,7 +51,7 @@ export default function ForgotPasswordPage() {
 
   if (sentTo) {
     return (
-      <AuthShell>
+      <AuthShell art={{ image: <MailArt />, title: "Keep the link to yourself", text: "Anyone who opens it can change your password. We'll never ask you to forward it." }}>
         <AuthTitle
           title="Check your email"
           reason={`If there's a Karevo account for ${sentTo}, we've sent it a link to reset the password. The link works once, for 30 minutes.`}
@@ -66,6 +67,7 @@ export default function ForgotPasswordPage() {
           <PillLink to={back.to} variant="primary">
             {back.label}
           </PillLink>
+          <OpenEmailLink email={sentTo} />
           <button
             type="button"
             onClick={() => {
