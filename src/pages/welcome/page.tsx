@@ -3,7 +3,8 @@ import { AuthShell, AuthTitle, FormAlert, GoogleButton, PillLink } from "../auth
 
 /**
  * The front door for logged-out visitors (route "/"), after N26's welcome
- * screen: photos, then sign up with Google, sign up with email, or sign in.
+ * screen: photos, then continue with Google (signs in or signs up), sign up
+ * with email, or sign in.
  * Returning users who sign out or open a dashboard link go straight to
  * /login instead (see App.tsx).
  */
@@ -25,7 +26,7 @@ export default function WelcomePage() {
       </div>
       <FormAlert>{google.error}</FormAlert>
       <div className="space-y-3">
-        {GOOGLE_SIGN_IN_ENABLED && <GoogleButton label="Sign up with Google" busy={google.busy} onClick={google.signIn} />}
+        {GOOGLE_SIGN_IN_ENABLED && <GoogleButton label="Continue with Google" busy={google.busy} onClick={google.signIn} />}
         <PillLink to="/register" variant="primary">
           Open an account
         </PillLink>
