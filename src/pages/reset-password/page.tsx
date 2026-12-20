@@ -3,7 +3,7 @@ import { api, ApiError, errorMessage } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { PillButton } from "../../dashboard/_components/kit";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FormAlert, PillLink } from "../auth-shell";
-import { LockArt } from "../auth-art";
+import { LockArt } from "../../components/illustrations";
 import { NewPasswordFields } from "../auth-inputs";
 import { newPasswordProblem } from "../password-rules";
 

@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert } from "../auth-shell";
-import { ConfirmedArt, MailArt } from "../auth-art";
+import { ConfirmedArt, MailArt } from "../../components/illustrations";
 import { CodeInput, NewPasswordFields, OpenEmailLink, ResendButton } from "../auth-inputs";
 import { newPasswordProblem } from "../password-rules";
 
