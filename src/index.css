@@ -3,6 +3,19 @@
 @tailwind utilities;
 
 :root {
+  /* Brand scale as RGB channels, so Tailwind's /opacity works (tailwind.config.js). */
+  --brand-50: 244 240 255; /* #f4f0ff */
+  --brand-100: 235 227 255; /* #ebe3ff */
+  --brand-200: 216 201 255; /* #d8c9ff */
+  --brand-300: 188 163 255; /* #bca3ff */
+  --brand-400: 154 114 255; /* #9a72ff */
+  --brand-500: 118 64 245; /* #7640f5 */
+  --brand-600: 59 0 197; /* #3b00c5 */
+  --brand-700: 50 0 166; /* #3200a6 */
+  --brand-800: 41 0 135; /* #290087 */
+  --brand-900: 33 0 107; /* #21006b */
+  --brand-950: 20 0 63; /* #14003f */
+
   /* Karevo palette: brand purple #3B00C5 on soft lavender-grey neutrals. */
   --background: 0 0% 100%;
   --foreground: 248 40% 11%;
@@ -59,52 +72,62 @@
 }
 
 .dark {
-  --background: 250 30% 6%;
-  --foreground: 250 30% 97%;
+  /* Softer than the light theme's purple, which glares on a dark page. Keep in step with the clinic dashboard. */
+  --brand-300: 201 187 242; /* #c9bbf2 */
+  --brand-400: 122 103 197; /* #7a67c5 */
+  --brand-500: 111 91 189; /* #6f5bbd */
+  --brand-600: 103 82 179; /* #6752b3 */
+  --brand-700: 88 70 153; /* #584699 */
+  --brand-800: 63 53 102; /* #3f3566 */
+  --brand-900: 51 44 77; /* #332c4d */
+  --brand-950: 53 47 75; /* #352f4b */
 
-  --muted: 250 22% 14%;
-  --muted-foreground: 250 12% 68%;
+  --background: 252 14% 12%;
+  --foreground: 250 16% 91%;
 
-  --popover: 250 28% 9%;
-  --card: 250 28% 9%;
-  --card-foreground: 250 30% 97%;
+  --muted: 252 12% 21%;
+  --muted-foreground: 250 9% 69%;
 
-  --border: 250 20% 18%;
-  --input: 250 20% 22%;
-  --ring: 255 100% 75%;
+  --popover: 252 13% 16%;
+  --card: 252 13% 16%;
+  --card-foreground: 250 16% 91%;
 
-  --primary: 255 100% 72%;
-  --primary-foreground: 258 100% 12%;
+  --border: 252 11% 25%;
+  --input: 252 10% 30%;
+  --ring: 254 52% 76%;
 
-  --secondary: 255 40% 16%;
-  --secondary-foreground: 255 100% 85%;
+  --primary: 254 52% 76%;
+  --primary-foreground: 252 30% 14%;
 
-  --accent: 255 40% 16%;
-  --accent-foreground: 255 100% 85%;
+  --secondary: 252 20% 25%;
+  --secondary-foreground: 254 60% 86%;
 
-  --destructive: 0 72% 58%;
-  --destructive-foreground: 0 0% 100%;
+  --accent: 252 20% 25%;
+  --accent-foreground: 254 60% 86%;
 
-  --success: 160 55% 52%;
-  --success-soft: 165 40% 13%;
-  --warning: 38 92% 60%;
-  --warning-soft: 35 40% 13%;
-  --danger: 0 80% 66%;
-  --danger-soft: 0 40% 14%;
+  --destructive: 2 68% 72%;
+  --destructive-foreground: 252 30% 14%;
+
+  --success: 158 38% 60%;
+  --success-soft: 160 20% 20%;
+  --warning: 38 65% 66%;
+  --warning-soft: 36 22% 21%;
+  --danger: 2 68% 72%;
+  --danger-soft: 0 22% 22%;
 
   /* Karevo shell tokens */
-  --paper: 250 30% 6%;
-  --ink: 250 30% 97%;
-  --ink-soft: 250 12% 68%;
-  --cloud: 250 20% 18%;
+  --paper: 252 14% 12%;
+  --ink: 250 16% 91%;
+  --ink-soft: 250 9% 69%;
+  --cloud: 252 11% 25%;
 
   /* Karevo card tokens (home / security / share-token) */
-  --kv-card-bg: #141225;
-  --kv-card-border: rgba(255, 255, 255, 0.08);
-  --kv-ink: #f3f2f8;
-  --kv-ink-soft: #a29fb8;
-  --kv-chip-bg: rgba(154, 114, 255, 0.16);
-  --kv-chip-fg: #bca3ff;
+  --kv-card-bg: hsl(252 13% 16%);
+  --kv-card-border: hsl(252 11% 25%);
+  --kv-ink: hsl(250 16% 91%);
+  --kv-ink-soft: hsl(250 9% 69%);
+  --kv-chip-bg: rgba(201, 187, 242, 0.14);
+  --kv-chip-fg: #c9bbf2;
   --kv-more-bg: rgba(255, 255, 255, 0.06);
   --kv-more-fg: #c8c5d8;
   --kv-more-bg-hover: rgba(255, 255, 255, 0.1);

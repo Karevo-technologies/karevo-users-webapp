@@ -2,12 +2,17 @@ export type ThemeMode = "light" | "dark" | "system";
 
 const THEME_KEY = "theme";
 
+/** Light until the person picks something else in the theme menu. */
 export function getThemeMode(): ThemeMode {
-  const stored = localStorage.getItem(THEME_KEY);
-  if (stored === "light" || stored === "dark" || stored === "system") {
-    return stored;
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      return stored;
+    }
+  } catch {
+    /* storage blocked: use the default */
   }
-  return "system";
+  return "light";
 }
 
 export function applyThemeMode(mode: ThemeMode): void {
