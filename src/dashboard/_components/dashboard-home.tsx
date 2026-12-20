@@ -23,7 +23,6 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { useAuth } from "../../context/AuthContext";
-import { KarevoIdCard } from "./KarevoIdCard";
 import { Skeleton, SkeletonRow } from "../../components/ui/skeleton";
 import { ActionCircle, Avatar, ListRow, Panel, PillButton, StatusBadge } from "./kit";
 
@@ -31,6 +30,7 @@ import { ActionCircle, Avatar, ListRow, Panel, PillButton, StatusBadge } from ".
  * Home follows the design guidelines doc ("Design guidelines from reference
  * fintech screens"): one hero figure (the Karevo ID), a row of one-word action
  * circles, then calm content panels that show at most three rows plus "See all".
+ * On desktop the figures in "Your data" sit beside the hero.
  * Brand purple is reserved for things you can press; colour elsewhere only
  * carries meaning (success = active/verified, warning = waiting on you).
  */
@@ -93,45 +93,39 @@ export default function DashboardHome() {
         : null;
 
   return (
-    <div className="space-y-8">
-      {/* Hero: the Karevo ID is the one figure on this page, then the verbs */}
-      <section className="grid items-center gap-8 lg:grid-cols-[1fr_340px] lg:gap-12">
-        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-          <p className="text-15 text-ink-soft">Welcome back, {firstName}</p>
+    <div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-4">
+          {/* Hero: the Karevo ID is the one figure on this page, then the verbs */}
+          <section className="flex flex-col items-center pb-4 text-center lg:items-start lg:text-left">
+            <p className="text-15 text-ink-soft">Welcome back, {firstName}</p>
 
-          <div className="mt-3 flex items-center gap-2">
-            <span className="text-15 text-ink-soft">Karevo ID</span>
-            {status && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}
-          </div>
-          <p className="kv-display mt-1 whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight text-ink tabular-nums min-[360px]:text-32 sm:text-38">
-            {karevoId ?? "—"}
-          </p>
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-15 text-ink-soft">Karevo ID</span>
+              {status && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}
+            </div>
+            <p className="kv-display mt-1 whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight text-ink tabular-nums min-[360px]:text-32 sm:text-38">
+              {karevoId ?? "—"}
+            </p>
 
-          <PillButton
-            variant="secondary"
-            size="sm"
-            icon={copied ? Tick02Icon : Copy01Icon}
-            onClick={copyId}
-            disabled={!karevoId}
-            className="mt-4"
-          >
-            {copied ? "Copied" : "Copy ID"}
-          </PillButton>
+            <PillButton
+              variant="secondary"
+              size="sm"
+              icon={copied ? Tick02Icon : Copy01Icon}
+              onClick={copyId}
+              disabled={!karevoId}
+              className="mt-4"
+            >
+              {copied ? "Copied" : "Copy ID"}
+            </PillButton>
 
-          <div className="mt-8 grid w-full max-w-md grid-cols-4 gap-2">
-            {actions.map((a) => (
-              <ActionCircle key={a.label} {...a} />
-            ))}
-          </div>
-        </div>
+            <div className="mt-8 grid w-full max-w-md grid-cols-4 gap-2">
+              {actions.map((a) => (
+                <ActionCircle key={a.label} {...a} />
+              ))}
+            </div>
+          </section>
 
-        <div className="mx-auto w-full max-w-[340px]">
-          <KarevoIdCard />
-        </div>
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
           {/* Needs your attention: only rendered when something is waiting */}
           {pendingQ.isLoading ? (
             <Skeleton className="h-40 rounded-[28px]" />

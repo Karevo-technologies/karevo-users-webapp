@@ -36,12 +36,12 @@ export default function OfflineSharingPage() {
           />
           {enableOffline && (
             <SwitchRow
-              title="Card details only"
-              description="Share just your Karevo ID card and share code, not your records"
+              title="Karevo ID only"
+              description="Share just your Karevo ID and share code, not your records"
               checked={shareCardOnly}
               onCheckedChange={(v) => {
                 setShareCardOnly(v);
-                fireToast(v ? "Sharing card details only" : "Sharing card details and records");
+                fireToast(v ? "Sharing your Karevo ID only" : "Sharing your Karevo ID and records");
               }}
             />
           )}

@@ -42,6 +42,11 @@ function FieldRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+/**
+ * Not used in the beta: the team took the card off Home until there are physical
+ * cards. Before bringing it back, replace the fixed "Member since 2024" with the
+ * account's own year (user.createdAt) and the drawn QR pattern with a real code.
+ */
 export function KarevoIdCard() {
   const { user } = useAuth();
   const [flipped, setFlipped] = useState(false);
