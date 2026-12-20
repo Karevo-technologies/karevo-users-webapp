@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, CheckIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowUpRight01Icon, CheckIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import logo from "../assets/logo.png";
 import { cn } from "../lib/utils";
 import { PhotoSlideshow } from "./photo-slideshow";
@@ -18,7 +18,7 @@ function Wordmark({ className = "", invert = false }: { className?: string; inve
         src={logo}
         alt=""
         draggable={false}
-        className={`relative max-w-none ${invert ? "brightness-0 invert" : ""}`}
+        className={`relative max-w-none ${invert ? "brightness-0 invert" : "dark:brightness-0 dark:invert"}`}
         style={{ width: "139.9%", left: "-22.4%", top: "-240%" }}
       />
     </span>
@@ -34,8 +34,9 @@ const BENEFITS = [
 /**
  * Sign-in / sign-up frame.
  *
- * Desktop: photos on the left with the brand promise over them, and a calm
- * form column on the right.
+ * Desktop: two rounded cards on deep purple. The form is on the left, with the
+ * logo above it and a link to the website below. Photos with the brand promise
+ * are on the right, and stay in view when a long form scrolls.
  *
  * Mobile: the form only, under the logo. With `hero`, the welcome layout
  * instead: full-screen photos with the hero line over them, and the children
@@ -49,14 +50,57 @@ export function AuthShell({
   hero?: { title: ReactNode; subtitle?: ReactNode };
 }) {
   return (
-    <main className="min-h-dvh bg-paper text-ink antialiased">
-      <div className="grid min-h-dvh lg:grid-cols-2">
-        <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand-950 px-12 py-12 text-white lg:flex xl:px-16">
+    <main className="min-h-dvh bg-paper text-ink antialiased lg:bg-brand-950">
+      <div className="mx-auto grid min-h-dvh max-w-[1680px] lg:grid-cols-2 lg:items-start lg:gap-4 lg:p-4">
+        <section
+          className={cn(
+            "relative flex min-h-dvh flex-col lg:min-h-[calc(100dvh-2rem)] lg:rounded-[28px] lg:bg-paper lg:px-12 lg:py-8",
+            hero ? "bg-brand-950" : "px-6 py-8 sm:px-10",
+          )}
+        >
+          <Wordmark className="hidden h-10 lg:block" />
+          {hero && (
+            <>
+              <PhotoSlideshow className="absolute inset-0 lg:hidden" />
+              <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
+              <div aria-hidden className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/25 to-transparent lg:hidden" />
+              <header className="relative px-6 pt-[max(env(safe-area-inset-top),1.5rem)] lg:hidden">
+                <Wordmark className="h-9" invert />
+              </header>
+              <div className="relative mt-auto px-6 pb-7 pt-10 lg:hidden">
+                <p className="kv-display text-[34px] font-bold leading-[1.08] tracking-tight text-white">{hero.title}</p>
+                {hero.subtitle && <p className="mt-3 max-w-sm text-16 leading-relaxed text-white/85">{hero.subtitle}</p>}
+              </div>
+            </>
+          )}
+
+          <div
+            className={cn(
+              "mx-auto flex w-full max-w-[420px] flex-col lg:my-auto lg:py-6",
+              hero
+                ? "relative max-lg:max-w-none rounded-t-[28px] bg-paper px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-6 lg:rounded-none lg:bg-transparent lg:px-0"
+                : "flex-1 lg:flex-none",
+            )}
+          >
+            {!hero && <Wordmark className="mb-8 h-10 sm:h-11 lg:hidden" />}
+            {children}
+          </div>
+
+          <a
+            href="https://www.karevo.id"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden h-11 items-center gap-2 self-center rounded-full bg-muted px-5 text-14 font-semibold text-ink transition-colors hover:bg-cloud lg:inline-flex"
+          >
+            Visit karevo.id
+            <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden />
+          </a>
+        </section>
+
+        <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] flex-col justify-end overflow-hidden rounded-[28px] bg-brand-950 p-10 text-white lg:flex xl:p-14">
           <PhotoSlideshow className="absolute inset-0" />
           {/* Brand-tinted shade so the words stay readable over every photo. */}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-brand-950/95 via-brand-950/40 to-brand-950/30" />
-          <Wordmark className="relative h-12 xl:h-14" invert />
-
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-brand-800/95 via-brand-900/40 to-brand-950/10" />
           <div className="relative max-w-md">
             <h2 className="kv-display text-[40px] font-bold leading-[1.1] tracking-tight">Your health, in your hands.</h2>
             <ul className="mt-8 space-y-4" aria-label="What you get with Karevo">
@@ -75,40 +119,6 @@ export function AuthShell({
             </p>
           </div>
         </aside>
-
-        <section
-          className={cn(
-            "relative flex min-h-dvh flex-col lg:justify-center lg:px-16",
-            hero ? "bg-brand-950 lg:bg-transparent" : "px-6 py-8 sm:px-10",
-          )}
-        >
-          {hero && (
-            <>
-              <PhotoSlideshow className="absolute inset-0 lg:hidden" />
-              <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent lg:hidden" />
-              <div aria-hidden className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/25 to-transparent lg:hidden" />
-              <header className="relative px-6 pt-[max(env(safe-area-inset-top),1.5rem)] lg:hidden">
-                <Wordmark className="h-9" invert />
-              </header>
-              <div className="relative mt-auto px-6 pb-7 pt-10 lg:hidden">
-                <p className="kv-display text-[34px] font-bold leading-[1.08] tracking-tight text-white">{hero.title}</p>
-                {hero.subtitle && <p className="mt-3 max-w-sm text-16 leading-relaxed text-white/85">{hero.subtitle}</p>}
-              </div>
-            </>
-          )}
-
-          <div
-            className={cn(
-              "mx-auto flex w-full max-w-[420px] flex-col",
-              hero
-                ? "relative max-lg:max-w-none rounded-t-[28px] bg-paper px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-6 lg:rounded-none lg:bg-transparent lg:p-0"
-                : "flex-1 lg:flex-none",
-            )}
-          >
-            {!hero && <Wordmark className="mb-8 h-10 sm:h-11 lg:hidden" />}
-            {children}
-          </div>
-        </section>
       </div>
     </main>
   );
