@@ -3,6 +3,7 @@ import { api, ApiError, errorMessage } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { PillButton } from "../../dashboard/_components/kit";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FormAlert, PillLink } from "../auth-shell";
+import { LockArt } from "../auth-art";
 import { NewPasswordFields } from "../auth-inputs";
 import { newPasswordProblem } from "../password-rules";
 
@@ -80,7 +81,7 @@ export default function ResetPasswordPage() {
 
   if (view === "done") {
     return (
-      <AuthShell>
+      <AuthShell art={{ large: true, image: <LockArt />, title: "Your account is safe", text: "Your old password no longer works anywhere." }}>
         <AuthTitle title="Password changed" reason="You've been signed out on every device. Sign in with your new password." />
         <AuthActions>
           <PillLink to="/login" variant="primary">

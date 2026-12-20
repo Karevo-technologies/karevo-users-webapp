@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { EyeIcon, EyeOffIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Input } from "../components/ui/input";
 import { FieldLabel } from "./auth-shell";
+import { inboxUrl } from "./webmail";
 
 /*
  * Inputs shared by the sign-up, sign-in and password screens.
@@ -89,6 +90,22 @@ export function ResendButton({
     >
       {sending ? "Sending…" : left > 0 ? `${label} in ${left}s` : label}
     </button>
+  );
+}
+
+/** Opens the person's inbox in a new tab, so the code screen stays open. Nothing for providers we don't know. */
+export function OpenEmailLink({ email }: { email: string }) {
+  const url = inboxUrl(email);
+  if (!url) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex h-14 w-full items-center justify-center rounded-full bg-muted px-6 text-16 font-semibold text-brand-700 transition-[background-color,transform] hover:bg-cloud active:scale-[0.98] dark:text-brand-300 short:h-11"
+    >
+      Open email
+    </a>
   );
 }
 

@@ -44,13 +44,19 @@ const BENEFITS = [
  * Mobile: the form only, under the logo. With `hero`, the welcome layout
  * instead: full-screen photos with the hero line over them, and the children
  * in a sheet at the bottom.
+ *
+ * With `art`, for milestones such as "check your email": the illustration takes
+ * the photos' place on desktop, and sits above a rounded sheet on mobile.
  */
 export function AuthShell({
   children,
   hero,
+  art,
 }: {
   children: ReactNode;
   hero?: { title: ReactNode; subtitle?: ReactNode };
+  /** Title and text sit under the illustration on desktop only. */
+  art?: { image: ReactNode; title: string; text: string; /** Nothing to fill in, so phones have room for a bigger picture. */ large?: boolean };
 }) {
   return (
     <main className="min-h-dvh bg-paper text-ink antialiased lg:bg-brand-950">
@@ -58,7 +64,7 @@ export function AuthShell({
         <section
           className={cn(
             "relative flex min-h-dvh flex-col lg:h-[calc(100dvh-2rem)] lg:min-h-0 lg:overflow-y-auto lg:rounded-[28px] lg:bg-paper lg:px-12 lg:py-8 lg:short:py-5 [scrollbar-width:thin]",
-            hero ? "bg-brand-950" : "px-6 py-8 sm:px-10",
+            hero ? "bg-brand-950" : art ? "bg-brand-100 dark:bg-brand-900" : "px-6 py-8 sm:px-10",
           )}
         >
           <Wordmark className="hidden h-10 lg:block short:h-8" />
@@ -77,15 +83,23 @@ export function AuthShell({
             </>
           )}
 
+          {art && (
+            <div className="px-6 pb-5 pt-[max(env(safe-area-inset-top),1.25rem)] lg:hidden">
+              <div className={cn("mx-auto max-w-sm", art.large ? "h-[clamp(160px,40dvh,360px)]" : "h-[clamp(110px,18dvh,200px)]")}>{art.image}</div>
+            </div>
+          )}
+
           <div
             className={cn(
               "mx-auto flex w-full max-w-[420px] flex-col lg:my-auto lg:py-6 lg:short:py-1",
               hero
                 ? "relative max-lg:max-w-none rounded-t-[28px] bg-paper px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-6 lg:rounded-none lg:bg-transparent lg:px-0"
-                : "flex-1 lg:flex-none",
+                : art
+                  ? "flex-1 rounded-t-[40px] bg-paper px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-7 max-lg:max-w-none sm:px-10 lg:flex-none lg:rounded-none lg:bg-transparent lg:px-0"
+                  : "flex-1 lg:flex-none",
             )}
           >
-            {!hero && <Wordmark className="mb-8 h-10 sm:h-11 lg:hidden" />}
+            {!hero && !art && <Wordmark className="mb-8 h-10 sm:h-11 lg:hidden" />}
             {children}
           </div>
 
@@ -100,28 +114,36 @@ export function AuthShell({
           </a>
         </section>
 
-        <aside className="relative hidden h-[calc(100dvh-2rem)] flex-col justify-end overflow-hidden rounded-[28px] bg-brand-950 p-10 text-white lg:flex xl:p-14">
-          <PhotoSlideshow className="absolute inset-0" />
-          {/* Brand-tinted shade so the words stay readable over every photo. */}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-brand-800/95 via-brand-900/40 to-brand-950/10" />
-          <div className="relative max-w-md">
-            <h2 className="kv-display text-[40px] font-bold leading-[1.1] tracking-tight">Your health, in your hands.</h2>
-            <ul className="mt-8 space-y-4" aria-label="What you get with Karevo">
-              {BENEFITS.map((b) => (
-                <li key={b} className="flex items-center gap-4 text-16 text-white/90">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm">
-                    <HugeiconsIcon icon={CheckIcon} size={18} strokeWidth={2} aria-hidden />
-                  </span>
-                  {b}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-10 flex items-center gap-2 text-14 text-white/75">
-              <HugeiconsIcon icon={SecurityCheckIcon} size={18} aria-hidden />
-              Your health information is encrypted and private.
-            </p>
-          </div>
-        </aside>
+        {art ? (
+          <aside className="hidden h-[calc(100dvh-2rem)] flex-col items-center justify-center overflow-hidden rounded-[28px] bg-brand-100 p-10 text-center text-brand-950 dark:bg-brand-900 dark:text-white lg:flex">
+            <div className="h-[min(46dvh,440px)] w-full max-w-[600px]">{art.image}</div>
+            <h2 className="kv-display mt-8 text-[30px] font-bold leading-tight tracking-tight">{art.title}</h2>
+            <p className="mt-3 max-w-sm text-16 leading-relaxed text-brand-950/75 dark:text-white/80">{art.text}</p>
+          </aside>
+        ) : (
+          <aside className="relative hidden h-[calc(100dvh-2rem)] flex-col justify-end overflow-hidden rounded-[28px] bg-brand-950 p-10 text-white lg:flex xl:p-14">
+            <PhotoSlideshow className="absolute inset-0" />
+            {/* Brand-tinted shade so the words stay readable over every photo. */}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-brand-800/95 via-brand-900/40 to-brand-950/10" />
+            <div className="relative max-w-md">
+              <h2 className="kv-display text-[40px] font-bold leading-[1.1] tracking-tight">Your health, in your hands.</h2>
+              <ul className="mt-8 space-y-4" aria-label="What you get with Karevo">
+                {BENEFITS.map((b) => (
+                  <li key={b} className="flex items-center gap-4 text-16 text-white/90">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm">
+                      <HugeiconsIcon icon={CheckIcon} size={18} strokeWidth={2} aria-hidden />
+                    </span>
+                    {b}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-10 flex items-center gap-2 text-14 text-white/75">
+                <HugeiconsIcon icon={SecurityCheckIcon} size={18} aria-hidden />
+                Your health information is encrypted and private.
+              </p>
+            </div>
+          </aside>
+        )}
       </div>
     </main>
   );
