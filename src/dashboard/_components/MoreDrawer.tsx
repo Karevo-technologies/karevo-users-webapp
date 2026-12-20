@@ -178,7 +178,7 @@ export function MoreDrawer({
             <UserAvatar className="h-12 w-12 text-16" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-16 font-semibold text-ink">{user?.name ?? "Your account"}</span>
-              <span className="mt-0.5 flex items-center gap-2">
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <StatusBadge tone="brand">Karevo ID</StatusBadge>
                 <span className="kv-mono truncate text-13 text-ink-soft">{user?.karevoId ?? "—"}</span>
               </span>

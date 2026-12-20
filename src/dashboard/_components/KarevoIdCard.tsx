@@ -132,7 +132,7 @@ export function KarevoIdCard() {
                       </>
                     )}
                   </div>
-                  <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1.5">
+                  <div className="grid flex-1 grid-cols-[1.35fr_1fr] gap-x-3 gap-y-1.5">
                     {fields.map((f) => (
                       <FieldRow key={f.label} label={f.label} value={f.value} />
                     ))}
