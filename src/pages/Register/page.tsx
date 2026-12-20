@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
-import { AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert } from "../auth-shell";
+import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert } from "../auth-shell";
 import { CodeInput, NewPasswordFields, ResendButton } from "../auth-inputs";
 import { newPasswordProblem } from "../password-rules";
 
@@ -170,7 +170,7 @@ const RegisterPage = () => {
 
   return (
     <AuthShell>
-      <div className="mb-8 flex items-center gap-4">
+      <div className="mb-8 flex items-center gap-4 short:mb-5">
         <BackButton onClick={goBack} label={index === 0 ? "Back" : "Previous question"} />
         <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} aria-label="Sign-up progress">
           {STEPS.map((s, i) => (
@@ -267,7 +267,7 @@ const RegisterPage = () => {
             </label>
             <FieldError>{fieldError}</FieldError>
 
-            <div className="mt-8 divide-y divide-cloud rounded-[28px] border border-cloud bg-card px-5">
+            <div className="mt-8 divide-y divide-cloud rounded-[28px] border border-cloud bg-card px-5 short:mt-5">
               <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-15 text-ink-soft">Name</span>
                 <span className="truncate text-15 font-medium text-ink">{name}</span>
@@ -280,11 +280,11 @@ const RegisterPage = () => {
           </div>
         )}
 
-        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+        <AuthActions>
           <PillButton type="submit" size="lg" block disabled={isLoading}>
             {buttonLabel[step]}
           </PillButton>
-        </div>
+        </AuthActions>
       </form>
     </AuthShell>
   );

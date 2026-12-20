@@ -110,5 +110,10 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    // short: a desktop window too short for the roomy sign-in form, e.g. most laptops.
+    // Stack it as lg:short: where it has to beat an lg: class.
+    ({ addVariant }) => addVariant("short", "@media (min-width: 1024px) and (max-height: 900px)"),
+    require("tailwindcss-animate"),
+  ],
 };

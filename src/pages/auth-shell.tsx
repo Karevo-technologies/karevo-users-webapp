@@ -35,8 +35,11 @@ const BENEFITS = [
  * Sign-in / sign-up frame.
  *
  * Desktop: two rounded cards on deep purple. The form is on the left, with the
- * logo above it and a link to the website below. Photos with the brand promise
- * are on the right, and stay in view when a long form scrolls.
+ * logo above it and a link to the website below; photos with the brand promise
+ * are on the right. Both cards are exactly as tall as the window, so the page
+ * never scrolls. On laptop-height windows the `short:` classes
+ * (tailwind.config.js) tighten the form so it fits; only if it still can't does
+ * the form scroll inside its card.
  *
  * Mobile: the form only, under the logo. With `hero`, the welcome layout
  * instead: full-screen photos with the hero line over them, and the children
@@ -54,11 +57,11 @@ export function AuthShell({
       <div className="mx-auto grid min-h-dvh max-w-[1680px] lg:grid-cols-2 lg:items-start lg:gap-4 lg:p-4">
         <section
           className={cn(
-            "relative flex min-h-dvh flex-col lg:min-h-[calc(100dvh-2rem)] lg:rounded-[28px] lg:bg-paper lg:px-12 lg:py-8",
+            "relative flex min-h-dvh flex-col lg:h-[calc(100dvh-2rem)] lg:min-h-0 lg:overflow-y-auto lg:rounded-[28px] lg:bg-paper lg:px-12 lg:py-8 lg:short:py-5 [scrollbar-width:thin]",
             hero ? "bg-brand-950" : "px-6 py-8 sm:px-10",
           )}
         >
-          <Wordmark className="hidden h-10 lg:block" />
+          <Wordmark className="hidden h-10 lg:block short:h-8" />
           {hero && (
             <>
               <PhotoSlideshow className="absolute inset-0 lg:hidden" />
@@ -76,7 +79,7 @@ export function AuthShell({
 
           <div
             className={cn(
-              "mx-auto flex w-full max-w-[420px] flex-col lg:my-auto lg:py-6",
+              "mx-auto flex w-full max-w-[420px] flex-col lg:my-auto lg:py-6 lg:short:py-1",
               hero
                 ? "relative max-lg:max-w-none rounded-t-[28px] bg-paper px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-6 lg:rounded-none lg:bg-transparent lg:px-0"
                 : "flex-1 lg:flex-none",
@@ -90,14 +93,14 @@ export function AuthShell({
             href="https://www.karevo.id"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden h-11 items-center gap-2 self-center rounded-full bg-muted px-5 text-14 font-semibold text-ink transition-colors hover:bg-cloud lg:inline-flex"
+            className="hidden h-11 shrink-0 items-center gap-2 self-center rounded-full bg-muted px-5 text-14 font-semibold text-ink transition-colors hover:bg-cloud lg:inline-flex short:absolute short:right-12 short:top-4 short:h-10"
           >
             Visit karevo.id
             <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden />
           </a>
         </section>
 
-        <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] flex-col justify-end overflow-hidden rounded-[28px] bg-brand-950 p-10 text-white lg:flex xl:p-14">
+        <aside className="relative hidden h-[calc(100dvh-2rem)] flex-col justify-end overflow-hidden rounded-[28px] bg-brand-950 p-10 text-white lg:flex xl:p-14">
           <PhotoSlideshow className="absolute inset-0" />
           {/* Brand-tinted shade so the words stay readable over every photo. */}
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-brand-800/95 via-brand-900/40 to-brand-950/10" />
@@ -127,9 +130,9 @@ export function AuthShell({
 /** Large question-style title with the reason for asking under it. */
 export function AuthTitle({ title, reason }: { title: ReactNode; reason?: ReactNode }) {
   return (
-    <header className="mb-8">
-      <h1 className="kv-display text-32 font-bold leading-[1.15] tracking-tight text-ink">{title}</h1>
-      {reason && <p className="mt-3 text-16 leading-relaxed text-ink-soft">{reason}</p>}
+    <header className="mb-8 short:mb-4">
+      <h1 className="kv-display text-32 font-bold leading-[1.15] tracking-tight text-ink short:text-[28px]">{title}</h1>
+      {reason && <p className="mt-3 text-16 leading-relaxed text-ink-soft short:mt-2 short:text-15">{reason}</p>}
     </header>
   );
 }
@@ -137,7 +140,7 @@ export function AuthTitle({ title, reason }: { title: ReactNode; reason?: ReactN
 /** Field label sitting above a sunken input. */
 export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-2 block text-13 font-medium text-ink-soft">
+    <label htmlFor={htmlFor} className="mb-2 block text-13 font-medium text-ink-soft short:mb-1.5">
       {children}
     </label>
   );
@@ -151,7 +154,7 @@ export function FieldError({ children }: { children?: ReactNode }) {
 export function FormAlert({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
-    <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl bg-danger-soft p-4 text-danger">
+    <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl bg-danger-soft p-4 text-danger short:mb-3 short:p-3">
       <HugeiconsIcon icon={Alert02Icon} size={20} className="mt-0.5 shrink-0" aria-hidden />
       <p className="text-14 leading-5">{children}</p>
     </div>
@@ -177,7 +180,7 @@ export function GoogleButton({ label, busy, onClick }: { label: string; busy?: b
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="flex h-14 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-ink/80 bg-card px-6 text-16 font-semibold text-ink transition-[background-color,transform] hover:bg-muted active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 dark:border-ink-soft"
+      className="flex h-14 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-ink/80 bg-card px-6 text-16 font-semibold text-ink transition-[background-color,transform] hover:bg-muted active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 dark:border-ink-soft short:h-11"
     >
       <GoogleG />
       {busy ? "Waiting for Google…" : label}
@@ -205,7 +208,7 @@ export function PillLink({
     <Link
       to={to}
       className={cn(
-        "flex h-14 w-full items-center justify-center rounded-full px-6 text-16 font-semibold transition-[background-color,transform] active:scale-[0.98]",
+        "flex h-14 w-full items-center justify-center rounded-full px-6 text-16 font-semibold transition-[background-color,transform] active:scale-[0.98] short:h-11",
         pillLinkVariant[variant],
       )}
     >
@@ -214,10 +217,15 @@ export function PillLink({
   );
 }
 
+/** The buttons that end an auth form: at the bottom of a phone screen, under the fields on desktop. */
+export function AuthActions({ children }: { children: ReactNode }) {
+  return <div className="mt-auto space-y-3 pt-10 lg:mt-10 lg:pt-0 lg:short:mt-5 short:space-y-2 short:[&>*]:h-11">{children}</div>;
+}
+
 /** "or" between the Google button and the email form. */
 export function OrDivider({ label = "or" }: { label?: string }) {
   return (
-    <div className="my-6 flex items-center gap-4 text-13 text-ink-soft" role="separator">
+    <div className="my-6 flex items-center gap-4 text-13 text-ink-soft short:my-2.5" role="separator">
       <span className="h-px flex-1 bg-cloud" />
       {label}
       <span className="h-px flex-1 bg-cloud" />

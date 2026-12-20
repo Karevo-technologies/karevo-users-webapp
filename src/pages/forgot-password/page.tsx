@@ -4,7 +4,7 @@ import { api, errorMessage } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
-import { AuthShell, AuthTitle, FieldError, FieldLabel, PillLink } from "../auth-shell";
+import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, PillLink } from "../auth-shell";
 import { ResendButton } from "../auth-inputs";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
         <div className="mt-4">
           <ResendButton label="Send the link again" onResend={() => send(sentTo)} />
         </div>
-        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+        <AuthActions>
           <PillLink to={back.to} variant="primary">
             {back.label}
           </PillLink>
@@ -76,14 +76,14 @@ export default function ForgotPasswordPage() {
           >
             Use a different email
           </button>
-        </div>
+        </AuthActions>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell>
-      <div className="mb-8">
+      <div className="mb-8 short:mb-5">
         <BackButton onClick={() => navigate(back.to)} label={back.label} />
       </div>
       <AuthTitle title="Reset your password" reason="Enter the email you signed up with, and we'll send you a link to choose a new password." />
@@ -103,11 +103,11 @@ export default function ForgotPasswordPage() {
           />
           <FieldError>{error}</FieldError>
         </div>
-        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+        <AuthActions>
           <PillButton type="submit" size="lg" block disabled={isLoading}>
             {isLoading ? "Sending…" : "Send reset link"}
           </PillButton>
-        </div>
+        </AuthActions>
       </form>
     </AuthShell>
   );
