@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api, ApiError, errorMessage } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { PillButton } from "../../dashboard/_components/kit";
-import { AuthShell, AuthTitle, FieldError, FormAlert, PillLink } from "../auth-shell";
+import { AuthActions, AuthShell, AuthTitle, FieldError, FormAlert, PillLink } from "../auth-shell";
 import { NewPasswordFields } from "../auth-inputs";
 import { newPasswordProblem } from "../password-rules";
 
@@ -82,11 +82,11 @@ export default function ResetPasswordPage() {
     return (
       <AuthShell>
         <AuthTitle title="Password changed" reason="You've been signed out on every device. Sign in with your new password." />
-        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+        <AuthActions>
           <PillLink to="/login" variant="primary">
             Sign in
           </PillLink>
-        </div>
+        </AuthActions>
       </AuthShell>
     );
   }
@@ -98,12 +98,12 @@ export default function ResetPasswordPage() {
           title="This link doesn't work any more"
           reason="Reset links work once, for 30 minutes, and only the newest one you asked for. Ask for a new link and use it from the latest email."
         />
-        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+        <AuthActions>
           <PillLink to="/forgot-password" variant="primary">
             Send me a new link
           </PillLink>
           <PillLink to={isAuthenticated ? "/dashboard" : "/login"}>{isAuthenticated ? "Back to Karevo" : "Back to sign in"}</PillLink>
-        </div>
+        </AuthActions>
       </AuthShell>
     );
   }
@@ -122,11 +122,11 @@ export default function ResetPasswordPage() {
           invalid={Boolean(fieldError)}
         />
         <FieldError>{fieldError}</FieldError>
-        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+        <AuthActions>
           <PillButton type="submit" size="lg" block disabled={isLoading}>
             {isLoading ? "Saving…" : "Save new password"}
           </PillButton>
-        </div>
+        </AuthActions>
       </form>
     </AuthShell>
   );

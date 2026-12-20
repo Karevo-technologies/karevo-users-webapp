@@ -130,7 +130,7 @@ export function NewPasswordFields({
   const strength = strengthOf(password);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 short:space-y-3">
       <div>
         <FieldLabel htmlFor="password">{label}</FieldLabel>
         <div className="relative">

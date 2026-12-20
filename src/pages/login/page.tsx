@@ -7,7 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { EyeIcon, EyeOffIcon } from "@hugeicons/core-free-icons";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { GOOGLE_SIGN_IN_ENABLED, useGoogleSignIn } from "../../lib/google";
-import { AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert, GoogleButton, OrDivider, PillLink } from "../auth-shell";
+import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert, GoogleButton, OrDivider, PillLink } from "../auth-shell";
 import { CodeInput, ResendButton } from "../auth-inputs";
 
 const LoginPage = () => {
@@ -92,7 +92,7 @@ const LoginPage = () => {
   if (challenge) {
     return (
       <AuthShell>
-        <div className="mb-8">
+        <div className="mb-8 short:mb-5">
           <BackButton onClick={() => backToSignIn()} label="Back to sign in" />
         </div>
         <AuthTitle
@@ -118,11 +118,11 @@ const LoginPage = () => {
               <ResendButton onResend={resendCode} />
             </div>
           </div>
-          <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+          <AuthActions>
             <PillButton type="submit" size="lg" block disabled={isLoading}>
               {isLoading ? "Checking…" : "Confirm and sign in"}
             </PillButton>
-          </div>
+          </AuthActions>
         </form>
       </AuthShell>
     );
@@ -133,9 +133,12 @@ const LoginPage = () => {
       <AuthTitle
         title="Welcome back"
         reason={
-          GOOGLE_SIGN_IN_ENABLED
-            ? "Sign in with Google, or with the email and password you used to create your Karevo ID."
-            : "Sign in with the email and password you used to create your Karevo ID."
+          // The error takes this line's place, so the form doesn't grow.
+          error || google.error
+            ? undefined
+            : GOOGLE_SIGN_IN_ENABLED
+            ? "Use Google, or your email and password."
+            : "Use your email and password."
         }
       />
 
@@ -155,7 +158,7 @@ const LoginPage = () => {
       )}
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
-        <div className="space-y-5">
+        <div className="space-y-5 short:space-y-3">
           <div>
             <FieldLabel htmlFor="email">Email address</FieldLabel>
             <Input
@@ -170,7 +173,7 @@ const LoginPage = () => {
             />
           </div>
 
-          <div>
+          <div className="relative">
             <FieldLabel htmlFor="password">Password</FieldLabel>
             <div className="relative">
               <Input
@@ -197,19 +200,19 @@ const LoginPage = () => {
             <Link
               to="/forgot-password"
               state={{ email: email.trim() }}
-              className="mt-3 inline-block text-14 font-semibold text-brand-700 dark:text-brand-300"
+              className="mt-3 inline-block text-14 font-semibold text-brand-700 dark:text-brand-300 short:absolute short:right-0 short:top-0 short:mt-0 short:text-13"
             >
               Forgot password?
             </Link>
           </div>
         </div>
 
-        <div className="mt-auto space-y-3 pt-10 lg:mt-10">
+        <AuthActions>
           <PillButton type="submit" size="lg" block disabled={isLoading}>
             {isLoading ? "Signing in…" : "Sign in"}
           </PillButton>
           <PillLink to="/">I&apos;m new to Karevo</PillLink>
-        </div>
+        </AuthActions>
       </form>
     </AuthShell>
   );
