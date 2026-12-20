@@ -8,7 +8,7 @@ import { EyeIcon, EyeOffIcon } from "@hugeicons/core-free-icons";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { GOOGLE_SIGN_IN_ENABLED, useGoogleSignIn } from "../../lib/google";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert, GoogleButton, OrDivider, PillLink } from "../auth-shell";
-import { MailArt } from "../auth-art";
+import { MailArt } from "../../components/illustrations";
 import { CodeInput, OpenEmailLink, ResendButton } from "../auth-inputs";
 
 const LoginPage = () => {

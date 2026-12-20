@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { Input } from "../../components/ui/input";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, PillLink } from "../auth-shell";
-import { MailArt } from "../auth-art";
+import { MailArt } from "../../components/illustrations";
 import { OpenEmailLink, ResendButton } from "../auth-inputs";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

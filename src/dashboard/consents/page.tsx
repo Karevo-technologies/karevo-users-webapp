@@ -13,6 +13,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Toast } from "../_components/Toast";
 import { useToast } from "../_components/use-toast";
+import { SharedSheet, type SharedSummary } from "./SharedSheet";
 import TopBar from "../_components/topbar";
 import { SkeletonRow } from "../../components/ui/skeleton";
 import {
@@ -456,6 +457,8 @@ export default function ConsentsPage() {
   const [revokeTarget, setRevokeTarget] = useState<ActiveConsent | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<DetailsItem | null>(null);
 
+  const [shared, setShared] = useState<SharedSummary | null>(null);
+
   const { toast, fireToast } = useToast();
 
   const action = useMutation({
@@ -476,9 +479,9 @@ export default function ConsentsPage() {
     action.mutate(
       { id: item.id, verb: "approve", days },
       {
-        onSuccess: () => {
+        onSuccess: (consent) => {
           setActiveTab("active");
-          fireToast(`${item.org} can see your records for ${days} days`, "positive");
+          setShared({ org: item.org, scope: item.scope, days: consent.grantedDays ?? days, expiresAt: consent.expiresAt });
         },
       },
     );
@@ -639,6 +642,8 @@ export default function ConsentsPage() {
         onOpenChange={(o) => !o && setDetailsTarget(null)}
         onOpenRevoke={setRevokeTarget}
       />
+
+      {shared && <SharedSheet shared={shared} onClose={() => setShared(null)} />}
 
       <Toast toast={toast} />
     </div>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /*
- * Karevo's own illustrations for the sign-in and sign-up milestones. Inline
+ * Karevo's own illustrations, for milestones such as a confirmed email. Inline
  * SVG, so they load with the page and stay sharp at any size. Decorative: the
  * words beside them say the same thing.
  */
@@ -107,6 +107,50 @@ export function ConfirmedArt() {
       <rect x="196" y="22" width="18" height="18" rx="5" fill={C.light} transform="rotate(24 205 31)" />
       <circle cx="132" cy="32" r="6" fill={C.amber} />
       <circle cx="326" cy="132" r="7" fill={C.light} />
+    </Art>
+  );
+}
+
+/** A health record on its way from a phone to a clinic. */
+export function ShareArt() {
+  return (
+    <Art>
+      <ellipse cx="180" cy="238" rx="150" ry="9" fill={C.deep} opacity=".12" />
+      {/* clinic */}
+      <rect x="216" y="104" width="112" height="132" rx="12" fill={C.brand} />
+      <path d="M228 104h88a12 12 0 0 1 12 12v8H216v-8a12 12 0 0 1 12-12z" fill={C.deep} />
+      <circle cx="272" cy="104" r="25" fill={C.white} />
+      <Cross at="272 104" size={0.75} color={C.coral} />
+      {[232, 262, 292].map((x) => (
+        <rect key={x} x={x} y="144" width="20" height="22" rx="5" fill={C.pale} />
+      ))}
+      <path d="M254 236v-38a8 8 0 0 1 8-8h20a8 8 0 0 1 8 8v38z" fill={C.white} />
+      <rect x="232" y="180" width="12" height="22" rx="4" fill={C.mid} />
+      <rect x="300" y="180" width="12" height="22" rx="4" fill={C.mid} />
+      {/* phone */}
+      <g transform="rotate(-9 84 168)">
+        <rect x="46" y="98" width="78" height="138" rx="15" fill={C.deep} />
+        <rect x="52" y="104" width="66" height="126" rx="10" fill={C.white} />
+        <circle cx="85" cy="134" r="13" fill={C.pale} />
+        <circle cx="85" cy="130" r="4.5" fill={C.brand} />
+        <path d="M76 141a9 7 0 0 1 18 0z" fill={C.brand} />
+        <rect x="64" y="158" width="42" height="6" rx="3" fill={C.line} />
+        <rect x="64" y="170" width="30" height="6" rx="3" fill={C.line} />
+        <rect x="64" y="196" width="42" height="18" rx="9" fill={C.mint} />
+        <path d="m79 205 4 4 8-8" fill="none" stroke={C.white} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      {/* the record, in flight */}
+      <path d="M92 84c18-40 48-58 82-58 44 0 76 18 92 44" fill="none" stroke={C.mid} strokeWidth="4" strokeLinecap="round" strokeDasharray="2 12" />
+      <g transform="translate(172 62) rotate(8)">
+        <rect x="-33" y="-40" width="66" height="84" rx="10" fill={C.white} />
+        <rect x="-22" y="-28" width="28" height="7" rx="3.5" fill={C.brand} />
+        <path d="M-22 2h10l6-13 10 24 7-11h11" fill="none" stroke={C.coral} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="-22" y="24" width="44" height="6" rx="3" fill={C.line} />
+      </g>
+      <Capsule at="172 176" rotate={-24} color={C.amber} />
+      <circle cx="40" cy="60" r="10" fill={C.light} />
+      <circle cx="330" cy="62" r="7" fill={C.amber} />
+      <circle cx="190" cy="134" r="5" fill={C.mint} />
     </Art>
   );
 }
