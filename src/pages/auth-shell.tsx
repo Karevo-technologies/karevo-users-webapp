@@ -64,7 +64,7 @@ export function AuthShell({
         <section
           className={cn(
             "relative flex min-h-dvh flex-col lg:h-[calc(100dvh-2rem)] lg:min-h-0 lg:overflow-y-auto lg:rounded-[28px] lg:bg-paper lg:px-12 lg:py-8 lg:short:py-5 [scrollbar-width:thin]",
-            hero ? "bg-brand-950" : art ? "bg-brand-100 dark:bg-brand-900" : "px-6 py-8 sm:px-10",
+            hero ? "bg-brand-950" : art ? "bg-brand-100 dark:max-lg:bg-brand-900" : "px-6 py-8 sm:px-10",
           )}
         >
           <Wordmark className="hidden h-10 lg:block short:h-8" />

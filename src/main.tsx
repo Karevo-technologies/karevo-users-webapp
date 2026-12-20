@@ -9,9 +9,13 @@ import "./index.css";
 import App from "./App";
 import { TourProvider } from "./dashboard/_components/DashboardTour";
 import { AuthProvider } from "./context/AuthContext";
+import { applyThemeMode, getThemeMode } from "./lib/theme";
 import { QueryClient } from "@tanstack/react-query";
 
 const queryClient = new QueryClient();
+
+// Before the first paint, so sign-in and sign-up follow the theme too.
+applyThemeMode(getThemeMode());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -4,7 +4,7 @@ import {
   Download04Icon,
   Cancel01Icon,
 } from "@hugeicons/core-free-icons";
-import logo from "../../assets/logo.png";
+import logo from "../../assets/logo-mark.png";
 
 /** The `beforeinstallprompt` event isn't in the standard DOM lib types. */
 type BeforeInstallPromptEvent = Event & {
@@ -88,12 +88,12 @@ export function InstallBanner() {
   if (hidden) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-28 z-50 mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-3xl border border-cloud bg-paper/95 p-3 pr-2 shadow-[0_20px_50px_-24px_rgba(59,0,197,0.5)] backdrop-blur-lg lg:bottom-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed inset-x-0 bottom-28 z-50 mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-3xl border border-cloud bg-paper/95 p-3 pr-2 shadow-[0_20px_50px_-24px_rgba(59,0,197,0.5)] dark:shadow-black/60 backdrop-blur-lg lg:bottom-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
       <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-brand-100 dark:bg-brand-900">
         <img
           src={logo}
           alt="Karevo"
-          className="h-full w-full object-contain p-0.5"
+          className="h-full w-full object-contain p-3 dark:brightness-0 dark:invert"
         />
       </span>
 

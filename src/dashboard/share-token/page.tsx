@@ -100,7 +100,7 @@ export default function CreateShareTokenPage() {
   const isFormValid = selectedCategories.length > 0;
 
   return (
-    <div className="kv-root min-h-screen bg-slate-50/40 text-[color:var(--kv-ink)] transition-colors duration-300 dark:bg-[#0A0E1A]">
+    <div className="kv-root min-h-screen bg-slate-50/40 text-[color:var(--kv-ink)] transition-colors duration-300 dark:bg-paper">
       <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
         
         {/* ── HEADER BLOCK CONTROLLER ── */}
@@ -129,7 +129,7 @@ export default function CreateShareTokenPage() {
         {/* INTERCEPTOR: UNSAVED EXIT CONFIRM DIALOG */}
         {showExitConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-fade-in">
-            <div className="w-full max-w-sm rounded-2xl border bg-white p-5 shadow-xl dark:bg-[#0E1322]" style={{ borderColor: "var(--kv-card-border)" }}>
+            <div className="w-full max-w-sm rounded-2xl border bg-white p-5 shadow-xl dark:bg-card" style={{ borderColor: "var(--kv-card-border)" }}>
               <div className="flex gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
                   <HugeiconsIcon icon={Alert01Icon} size={20} />

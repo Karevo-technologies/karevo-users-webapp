@@ -85,7 +85,7 @@ export default function Sidebar() {
       {/* Desktop / tablet-landscape rail */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-cloud bg-card lg:flex">
         <div className="flex h-16 shrink-0 items-center gap-2.5 px-6">
-          <img src={logoMark} alt="" className="h-7 w-7 shrink-0 object-contain" />
+          <img src={logoMark} alt="" className="h-7 w-7 shrink-0 object-contain dark:brightness-0 dark:invert" />
           <span className="kv-display text-lg font-bold text-ink">Karevo</span>
         </div>
 
