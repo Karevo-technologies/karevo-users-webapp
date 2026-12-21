@@ -2,18 +2,19 @@ import { useNavigate, useParams } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { File01Icon, LockIcon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
-import { api, CATEGORY_LABEL, type RecordView } from "@/lib/api";
+import { api, CATEGORY_LABEL, type RecordDetailView } from "@/lib/api";
 import TopBar from "../_components/topbar";
 import { Skeleton } from "../../components/ui/skeleton";
 import { BackButton, EmptyState, InfoRow, PageBody, Panel, PillButton, StatusBadge } from "../_components/kit";
 import { formatRecordDate, formatRecordDateTime, iconForRecordType } from "./record-meta";
+import { PrintButton, RecordDocument, RecordFile } from "./record-document";
 
 export default function RecordDetailPage() {
   const navigate = useNavigate();
   const { recordId } = useParams<{ recordId: string }>();
   const { data: record, isLoading } = useQuery({
     queryKey: ["record", recordId],
-    queryFn: () => api<RecordView>(`/records/${recordId}`),
+    queryFn: () => api<RecordDetailView>(`/records/${recordId}`),
     enabled: !!recordId,
     retry: false,
   });
@@ -54,7 +55,7 @@ export default function RecordDetailPage() {
               </span>
               <p className="mt-4 text-15 text-ink-soft">{record.issuedBy.name}</p>
               <h1 className="kv-display mt-1 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-32">
-                {record.type}
+                {record.title ?? record.type}
               </h1>
               <p className="mt-2 text-14 text-ink-soft tabular-nums">Issued {formatRecordDate(record.issuedDate)}</p>
             </section>
@@ -67,11 +68,23 @@ export default function RecordDetailPage() {
               <InfoRow label="Reference" value={<span className="kv-mono text-13">{record.id.toUpperCase()}</span>} />
             </Panel>
 
-            <Panel title="Summary" bodyClassName="pb-4 pt-2">
-              <p className="text-15 leading-relaxed text-ink">{record.summary}</p>
-            </Panel>
+            {record.fields?.length ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                  <p className="text-15 text-ink-soft">{record.summary}</p>
+                  <PrintButton />
+                </div>
+                <RecordDocument record={record} />
+              </>
+            ) : (
+              <Panel title="Summary" bodyClassName="pb-4 pt-2">
+                <p className="text-15 leading-relaxed text-ink">{record.summary}</p>
+              </Panel>
+            )}
 
-            {record.details && (
+            <RecordFile record={record} />
+
+            {!record.fields?.length && record.details && (
               <Panel title="Full details" bodyClassName="pb-4 pt-2">
                 <p className="whitespace-pre-line text-15 leading-relaxed text-ink">{record.details}</p>
               </Panel>
