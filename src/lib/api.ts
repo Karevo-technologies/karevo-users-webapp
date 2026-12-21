@@ -122,13 +122,36 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   return (body ? JSON.parse(body) : undefined) as T;
 }
 
+/** A file the API sends, such as a record's attachment, saved by the browser. */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const send = () =>
+    fetch(`${BASE}${path}`, { credentials: "include", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+  let res: Response;
+  try {
+    res = await send();
+    if (res.status === 401 && (await refreshSession())) res = await send();
+  } catch {
+    throw new ApiError(0, "NETWORK", "Can't reach Karevo right now. Check your connection.");
+  }
+  if (!res.ok) throw await toApiError(res);
+  const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name ? decodeURIComponent(name) : fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 /* ------------------------------------------------------------------ */
 /* Types (mirror karevo-be DTOs)                                       */
 /* ------------------------------------------------------------------ */
 
 export type Page<T> = { data: T[]; nextCursor: string | null };
 
-export type ShareCategory = "id" | "blood" | "allergies" | "vaccines" | "scripts" | "certificates" | "full";
+export type ShareCategory = "id" | "blood" | "allergies" | "vaccines" | "scripts" | "certificates" | "clinical" | "full";
 export type OrgKind = "hospital" | "insurer" | "pharmacy" | "lab" | "clinic" | "school" | "employer" | "other";
 
 export interface UserView {
@@ -175,6 +198,23 @@ export interface RecordView {
   summary: string;
   details?: string;
   receivedAt: string;
+}
+
+/** One filled field of a template record, with its label. */
+export interface RecordFieldValue {
+  key: string;
+  label: string;
+  section: string;
+  value: string;
+}
+
+/** GET /records/:id: the record with its template fields and attached file. */
+export interface RecordDetailView extends RecordView {
+  details: string;
+  title: string | null;
+  template: { key: string; name: string } | null;
+  fields: RecordFieldValue[] | null;
+  attachment: { name: string; mimeType: string; size: number } | null;
 }
 
 export interface ConsentView {
@@ -231,6 +271,7 @@ export const CATEGORY_LABEL: Record<ShareCategory, string> = {
   vaccines: "Immunization records",
   scripts: "Prescriptions",
   certificates: "Certificates",
+  clinical: "Clinical notes & forms",
   full: "Full medical history",
 };
 

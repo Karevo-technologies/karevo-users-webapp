@@ -218,3 +218,25 @@ body {
     animation: none !important;
   }
 }
+
+/* Printing a record (record-document.tsx): a copy of the document, alone, on white. */
+#kv-print-root {
+  display: none;
+}
+@media print {
+  /* The app, and anything it opened outside it (dialogs, banners, the tour). */
+  html.kv-printing body > *:not(#kv-print-root) {
+    display: none !important;
+  }
+  html.kv-printing #kv-print-root {
+    display: block;
+  }
+  html.kv-printing #kv-print-root .kv-print {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  @page {
+    margin: 16mm;
+  }
+}
