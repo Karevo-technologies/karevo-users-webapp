@@ -122,10 +122,10 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   return (body ? JSON.parse(body) : undefined) as T;
 }
 
-/** A file the API sends, such as a record's attachment, saved by the browser. */
-export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+/** A file's bytes for the in-app viewer. Records are view only: nothing is saved to the device. */
+export async function fetchFile(path: string): Promise<ArrayBuffer> {
   const send = () =>
-    fetch(`${BASE}${path}`, { credentials: "include", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+    fetch(`${BASE}${path}`, { credentials: "include", cache: "no-store", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
   let res: Response;
   try {
     res = await send();
@@ -134,15 +134,7 @@ export async function downloadFile(path: string, fallbackName: string): Promise<
     throw new ApiError(0, "NETWORK", "Can't reach Karevo right now. Check your connection.");
   }
   if (!res.ok) throw await toApiError(res);
-  const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name ? decodeURIComponent(name) : fallbackName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  return res.arrayBuffer();
 }
 
 /* ------------------------------------------------------------------ */
