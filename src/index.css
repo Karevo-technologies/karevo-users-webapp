@@ -219,24 +219,28 @@ body {
   }
 }
 
-/* Printing a record (record-document.tsx): a copy of the document, alone, on white. */
-#kv-print-root {
-  display: none;
+/* Records are view only (records/protection.ts). */
+.kv-protected-area {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.kv-protected-area canvas,
+.kv-protected-area img {
+  pointer-events: none;
+}
+/* In the background (app switcher, another window), records blur. */
+html.kv-page-hidden .kv-protected-area {
+  filter: blur(18px);
 }
 @media print {
-  /* The app, and anything it opened outside it (dialogs, banners, the tour). */
-  html.kv-printing body > *:not(#kv-print-root) {
+  html.kv-protected body > * {
     display: none !important;
   }
-  html.kv-printing #kv-print-root {
+  html.kv-protected body::before {
+    content: "Karevo records are view only and can't be printed.";
     display: block;
-  }
-  html.kv-printing #kv-print-root .kv-print {
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-  }
-  @page {
-    margin: 16mm;
+    padding: 48px;
+    font: 16px system-ui, sans-serif;
   }
 }

@@ -7,7 +7,8 @@ import TopBar from "../_components/topbar";
 import { Skeleton } from "../../components/ui/skeleton";
 import { BackButton, EmptyState, InfoRow, PageBody, Panel, PillButton, StatusBadge } from "../_components/kit";
 import { formatRecordDate, formatRecordDateTime, iconForRecordType } from "./record-meta";
-import { PrintButton, RecordDocument, RecordFile } from "./record-document";
+import { RecordDocument, RecordFile } from "./record-document";
+import { useRecordProtection } from "./protection";
 
 export default function RecordDetailPage() {
   const navigate = useNavigate();
@@ -19,6 +20,7 @@ export default function RecordDetailPage() {
     retry: false,
   });
   const back = () => navigate("/dashboard/records");
+  useRecordProtection();
 
   return (
     <div>
@@ -70,10 +72,7 @@ export default function RecordDetailPage() {
 
             {record.fields?.length ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-                  <p className="text-15 text-ink-soft">{record.summary}</p>
-                  <PrintButton />
-                </div>
+                <p className="px-1 text-15 text-ink-soft">{record.summary}</p>
                 <RecordDocument record={record} />
               </>
             ) : (
@@ -86,7 +85,7 @@ export default function RecordDetailPage() {
 
             {!record.fields?.length && record.details && (
               <Panel title="Full details" bodyClassName="pb-4 pt-2">
-                <p className="whitespace-pre-line text-15 leading-relaxed text-ink">{record.details}</p>
+                <p className="kv-protected-area whitespace-pre-line text-15 leading-relaxed text-ink" onCopy={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>{record.details}</p>
               </Panel>
             )}
 
@@ -97,7 +96,7 @@ export default function RecordDetailPage() {
               </span>
               <div>
                 <p className="text-13 text-ink-soft">View only</p>
-                <p className="text-15 text-ink">Only the sender can change this record.</p>
+                <p className="text-15 text-ink">Only the sender can change this record. It can't be downloaded or printed.</p>
               </div>
             </div>
           </>
