@@ -202,8 +202,11 @@ export interface RecordFieldValue {
 
 /** GET /records/:id: the record with its template fields and attached file. */
 export interface RecordDetailView extends RecordView {
+  issuedBy: { id: string; name: string; kind?: OrgKind };
   details: string;
   title: string | null;
+  /** The staff member who wrote it; null when their account was removed. */
+  recordedBy?: string | null;
   template: { key: string; name: string } | null;
   fields: RecordFieldValue[] | null;
   attachment: { name: string; mimeType: string; size: number } | null;
