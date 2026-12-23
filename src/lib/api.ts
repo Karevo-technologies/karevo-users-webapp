@@ -322,3 +322,39 @@ export function errorMessage(e: unknown, fallback = "Something went wrong. Pleas
   if (e instanceof ApiError) return Object.values(e.fields ?? {})[0] ?? e.message;
   return fallback;
 }
+
+// ---------- Help & support, announcements and terms ----------
+
+export type TicketStatus = "open" | "waiting" | "resolved" | "closed";
+
+export interface TicketSummary {
+  id: string;
+  /** Shown as "#1042" */
+  ref: number;
+  subject: string;
+  status: TicketStatus;
+  lastMessageAt: string;
+  createdAt: string;
+}
+
+export interface Ticket extends TicketSummary {
+  messages: { id: string; from: "you" | "karevo"; body: string; createdAt: string }[];
+}
+
+export interface ActiveBroadcast {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+}
+
+/** A published Terms of Service or Privacy Policy, and when this account accepted it. */
+export interface LegalVersion {
+  id: string;
+  document: "terms" | "privacy";
+  version: string;
+  summary: string;
+  body: string;
+  publishedAt: string;
+  acceptedAt: string | null;
+}

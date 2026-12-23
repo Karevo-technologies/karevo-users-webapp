@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, errorMessage, timeAgo, type PreferencesView, type SessionView } from "../../lib/api";
+import { api, errorMessage, timeAgo, type LegalVersion, type PreferencesView, type SessionView } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { googleStepError, useGoogleCode } from "../../lib/google";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -14,6 +14,7 @@ import {
   Clock01Icon,
   Shield01Icon,
   FileCheckIcon,
+  CustomerSupportIcon,
   ReloadIcon,
   InformationCircleIcon,
   ChevronRightIcon,
@@ -562,12 +563,29 @@ function ResetDeviceDialog({
 
 /* Legal content modals */
 
+function PublishedText({ version }: { version: LegalVersion }) {
+  return (
+    <div className="space-y-3 text-13 leading-relaxed text-muted-foreground">
+      <p className="text-12">
+        Version {version.version}, published{" "}
+        {new Date(version.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+        {version.acceptedAt &&
+          ` · you accepted it on ${new Date(version.acceptedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`}
+      </p>
+      <p className="whitespace-pre-wrap text-foreground">{version.body}</p>
+    </div>
+  );
+}
+
 function PrivacyPolicyModal({
   open,
   onOpenChange,
+  published,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The version Karevo published, when there is one; else the text built into the app. */
+  published?: LegalVersion;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -581,6 +599,9 @@ function PrivacyPolicyModal({
           </div>
         </DialogHeader>
 
+        {published ? (
+          <PublishedText version={published} />
+        ) : (
         <div className="space-y-4 text-13 leading-relaxed text-muted-foreground">
           <p>
             <strong className="text-foreground">Information We Collect</strong>
@@ -625,6 +646,7 @@ function PrivacyPolicyModal({
             You may also export your data in a portable format at any time.
           </p>
         </div>
+        )}
 
         <DialogFooter>
           <Button
@@ -643,9 +665,11 @@ function PrivacyPolicyModal({
 function TermsOfServiceModal({
   open,
   onOpenChange,
+  published,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  published?: LegalVersion;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -659,6 +683,9 @@ function TermsOfServiceModal({
           </div>
         </DialogHeader>
 
+        {published ? (
+          <PublishedText version={published} />
+        ) : (
         <div className="space-y-4 text-13 leading-relaxed text-muted-foreground">
           <p>
             <strong className="text-foreground">Acceptance of Terms</strong>
@@ -702,6 +729,7 @@ function TermsOfServiceModal({
             after changes constitutes acceptance of the new terms.
           </p>
         </div>
+        )}
 
         <DialogFooter>
           <Button
@@ -743,7 +771,8 @@ export default function SettingsPage() {
   const [removeDeviceTarget, setRemoveDeviceTarget] = useState<Device | null>(null);
   const [resetDeviceOpen, setResetDeviceOpen] = useState(false);
 
-  // Legal modals
+  // Legal modals: the published versions, when Karevo has published any.
+  const legal = useQuery({ queryKey: ["legal"], queryFn: () => api<LegalVersion[]>("/legal"), staleTime: 5 * 60_000 });
   const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState(false);
   const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);
 
@@ -803,6 +832,13 @@ export default function SettingsPage() {
       title: "Linked IDs",
       description: "View connected identity documents",
       onClick: () => navigate("/dashboard/settings/linked-ids"),
+    },
+    {
+      type: "link",
+      icon: CustomerSupportIcon,
+      title: "Help & support",
+      description: "Ask the Karevo team for help",
+      onClick: () => navigate("/dashboard/settings/support"),
     },
   ];
 
@@ -945,10 +981,12 @@ export default function SettingsPage() {
       <PrivacyPolicyModal
         open={privacyPolicyOpen}
         onOpenChange={setPrivacyPolicyOpen}
+        published={legal.data?.find((v) => v.document === "privacy")}
       />
       <TermsOfServiceModal
         open={termsOfServiceOpen}
         onOpenChange={setTermsOfServiceOpen}
+        published={legal.data?.find((v) => v.document === "terms")}
       />
 
       <Toast toast={toast} />
