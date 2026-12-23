@@ -16,6 +16,7 @@ import SettingsPage from "./dashboard/settings/page";
 import NotificationsPage from "./dashboard/settings/notifications/page";
 import LinkedIdsPage from "./dashboard/settings/linked-ids/page";
 import OfflineSharingPage from "./dashboard/settings/offline-sharing/page";
+import SupportPage from "./dashboard/settings/support/page";
 import SafeguardPage from "./dashboard/security/page";
 import QrScanPage from "./dashboard/scan/page";
 import ProfilePage from "./dashboard/profile/page";
@@ -193,6 +194,17 @@ export default function App() {
           <ProtectedRoute>
             <DashboardLayout>
               <OfflineSharingPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/dashboard/settings/support"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <SupportPage />
             </DashboardLayout>
           </ProtectedRoute>
         }
