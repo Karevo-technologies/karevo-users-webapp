@@ -14,7 +14,6 @@ import PatientRecordsPage from "./dashboard/records/page";
 import RecordDetailPage from "./dashboard/records/detail";
 import SettingsPage from "./dashboard/settings/page";
 import NotificationsPage from "./dashboard/settings/notifications/page";
-import LinkedIdsPage from "./dashboard/settings/linked-ids/page";
 import OfflineSharingPage from "./dashboard/settings/offline-sharing/page";
 import SupportPage from "./dashboard/settings/support/page";
 import SafeguardPage from "./dashboard/security/page";
@@ -24,6 +23,7 @@ import ProfilePage from "./dashboard/profile/page";
 type DashboardTabKey = "home" | "hospitals" | "settings" | "logout";
 
 import { useEffect, useState } from "react";
+import { useNotificationTaps } from "./lib/push";
 import { hideBootSplash } from "./lib/boot-splash";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -50,6 +50,7 @@ function LoggedOutRedirect() {
 export default function App() {
   const { isAuthenticated, initializing } = useAuth();
   const { pathname } = useLocation();
+  useNotificationTaps();
   // Kept for now to avoid changing behavior unexpectedly in layout.
   const [activeTab] = useState<DashboardTabKey>("home");
 
@@ -177,16 +178,8 @@ export default function App() {
         }
       />
 
-      <Route
-        path="/dashboard/settings/linked-ids"
-        element={
-          <ProtectedRoute>
-            <DashboardLayout>
-              <LinkedIdsPage />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
+      {/* Linked IDs is hidden until NIN verification is back; old links land on Settings. */}
+      <Route path="/dashboard/settings/linked-ids" element={<Navigate to="/dashboard/settings" replace />} />
 
       <Route
         path="/dashboard/settings/offline-sharing"

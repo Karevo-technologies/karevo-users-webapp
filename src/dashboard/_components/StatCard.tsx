@@ -1,5 +1,6 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { statToneClasses, type StatTone } from "./stat-tone";
+import { CountUp } from "../../lib/motion";
 
 export function StatCard({
   icon,
@@ -20,7 +21,9 @@ export function StatCard({
         <HugeiconsIcon icon={icon} size={20} strokeWidth={1.75} />
       </div>
       <p className="text-13 text-muted-foreground">{label}</p>
-      <p className="kv-display mt-0.5 text-2xl font-bold text-foreground">{count}</p>
+      <p className="kv-display mt-0.5 text-2xl font-bold tabular-nums text-foreground">
+        <CountUp value={count} />
+      </p>
     </div>
   );
 }

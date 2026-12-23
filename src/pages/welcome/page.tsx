@@ -1,5 +1,6 @@
 import { GOOGLE_SIGN_IN_ENABLED, useGoogleSignIn } from "../../lib/google";
-import { AuthShell, AuthTitle, FormAlert, GoogleButton, PillLink } from "../auth-shell";
+import { APPLE_SIGN_IN_ENABLED, useAppleSignIn } from "../../lib/apple";
+import { AppleButton, AuthShell, AuthTitle, FormAlert, GoogleButton, PillLink } from "../auth-shell";
 
 /**
  * The front door for logged-out visitors (route "/"), after N26's welcome
@@ -10,6 +11,7 @@ import { AuthShell, AuthTitle, FormAlert, GoogleButton, PillLink } from "../auth
  */
 export default function WelcomePage() {
   const google = useGoogleSignIn();
+  const apple = useAppleSignIn();
 
   return (
     <AuthShell
@@ -24,9 +26,10 @@ export default function WelcomePage() {
           reason="One ID for your records, prescriptions and clinic visits. Creating yours takes about a minute."
         />
       </div>
-      <FormAlert>{google.error}</FormAlert>
+      <FormAlert>{google.error || apple.error}</FormAlert>
       <div className="space-y-3">
         {GOOGLE_SIGN_IN_ENABLED && <GoogleButton label="Continue with Google" busy={google.busy} onClick={google.signIn} />}
+        {APPLE_SIGN_IN_ENABLED && <AppleButton label="Continue with Apple" busy={apple.busy} onClick={apple.signIn} />}
         <PillLink to="/register" variant="primary">
           Open an account
         </PillLink>

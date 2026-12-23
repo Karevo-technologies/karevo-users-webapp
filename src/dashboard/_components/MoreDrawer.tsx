@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   BellIcon,
   ChevronRightIcon,
-  Link01Icon,
   Logout03Icon,
   Rocket01Icon,
   Setting07Icon,
@@ -16,6 +14,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useTour } from "./DashboardTour";
 import { StatusBadge } from "./kit";
 import { UserAvatar } from "./UserAvatar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 
 type Item = { label: string; description: string; icon: IconSvgElement; href: string };
 
@@ -31,75 +30,20 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Preferences",
     items: [
-      { label: "Notifications", description: "Email, SMS and push", icon: BellIcon, href: "/dashboard/settings/notifications" },
-      { label: "Linked IDs", description: "Government IDs on your account", icon: Link01Icon, href: "/dashboard/settings/linked-ids" },
+      { label: "Notifications", description: "Email and push", icon: BellIcon, href: "/dashboard/settings/notifications" },
       { label: "Offline sharing", description: "Share when there's no signal", icon: WifiDisconnected01Icon, href: "/dashboard/settings/offline-sharing" },
     ],
   },
 ];
 
-/** Drag the sheet down past this many px (or flick it) to close. */
-const CLOSE_DISTANCE = 120;
-
 /**
- * Bottom sheet behind the mobile "More" tab. Stays mounted so it can slide in
- * and out; when closed it is `inert` (no focus, no clicks, hidden from screen
- * readers).
+ * Bottom sheet behind the mobile "More" tab, on the shared modal: drag it
+ * down, tap outside, press Escape or the close button to dismiss it.
  */
-export function MoreDrawer({
-  open,
-  onClose,
-  returnFocusTo,
-}: {
-  open: boolean;
-  onClose: () => void;
-  /** Element to refocus after closing (the More tab). */
-  returnFocusTo?: React.RefObject<HTMLElement | null>;
-}) {
+export function MoreDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { start: startTour } = useTour();
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const drag = useRef<{ startY: number; startT: number } | null>(null);
-
-  // Esc to close, lock page scroll, move focus in and back out.
-  useEffect(() => {
-    if (!open) return;
-    const returnTo = returnFocusTo?.current;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const t = window.setTimeout(() => sheetRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus(), 50);
-
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-      // Keep Tab inside the sheet.
-      if (e.key === "Tab" && sheetRef.current) {
-        const focusable = sheetRef.current.querySelectorAll<HTMLElement>("button, a[href]");
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(t);
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-      returnTo?.focus();
-    };
-  }, [open, onClose, returnFocusTo]);
 
   function go(href: string) {
     onClose();
@@ -112,62 +56,13 @@ export function MoreDrawer({
     navigate("/login", { replace: true });
   }
 
-  /* Swipe down on the handle area to dismiss. */
-  function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    drag.current = { startY: e.clientY, startT: performance.now() };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDragging(true);
-  }
-  function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    setDragY(Math.max(0, e.clientY - drag.current.startY));
-  }
-  function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    const dy = Math.max(0, e.clientY - drag.current.startY);
-    const velocity = dy / Math.max(1, performance.now() - drag.current.startT); // px per ms
-    drag.current = null;
-    setDragY(0);
-    setDragging(false);
-    if (dy > CLOSE_DISTANCE || velocity > 0.6) onClose();
-  }
-
   return (
-    <div className="lg:hidden" inert={!open} aria-hidden={!open}>
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        className={`fixed inset-0 z-50 bg-[#15122b]/40 transition-opacity duration-300 dark:bg-black/60 ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
-
-      {/* Sheet */}
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="More"
-        className={`fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] max-w-md overflow-y-auto rounded-t-[28px] bg-paper shadow-[0_-12px_40px_-12px_rgba(21,18,43,0.35)] ${
-          dragging ? "" : "transition-transform duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]"
-        } motion-reduce:transition-none`}
-        style={{
-          transform: open ? `translateY(${dragY}px)` : "translateY(100%)",
-          paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))",
-        }}
-      >
-        {/* Handle: drag target */}
-        <div
-          className="sticky top-0 z-10 flex cursor-grab touch-none justify-center bg-paper pb-2 pt-3 active:cursor-grabbing"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        >
-          <span className="h-1.5 w-10 rounded-full bg-cloud" />
-        </div>
-
-        <div className="space-y-4 px-4">
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent sheet="always" aria-describedby={undefined} className="!bg-paper !px-4 sm:max-w-md">
+        <DialogHeader className="px-2">
+          <DialogTitle>More</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 pt-4">
           {/* Who's signed in */}
           <button
             type="button"
@@ -202,7 +97,7 @@ export function MoreDrawer({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-15 font-medium text-ink">{item.label}</span>
-                      <span className="block truncate text-13 text-ink-soft">{item.description}</span>
+                      <span className="line-clamp-2 text-13 text-ink-soft">{item.description}</span>
                     </span>
                     <HugeiconsIcon icon={ChevronRightIcon} size={18} strokeWidth={1.75} className="shrink-0 text-ink-soft" />
                   </button>
@@ -233,7 +128,7 @@ export function MoreDrawer({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

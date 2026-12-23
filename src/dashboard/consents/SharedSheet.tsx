@@ -22,31 +22,24 @@ function Line({ icon, children }: { icon: IconSvgElement; children: React.ReactN
 }
 
 /** Confirms that records were shared: a sheet on phones, a card on larger screens. */
-export function SharedSheet({ shared, onClose }: { shared: SharedSummary; onClose: () => void }) {
+export function SharedSheet({ shared, open = true, onClose }: { shared: SharedSummary; open?: boolean; onClose: () => void }) {
   const until = shared.expiresAt
     ? new Date(shared.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
     : null;
 
   return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="shared-title"
-        aria-describedby="shared-text"
-        onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className="!p-0 duration-300 animate-in fade-in slide-in-from-bottom-8 motion-reduce:animate-none sm:max-w-[440px]"
-      >
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="!p-0 sm:max-w-[440px]">
         <div className="bg-brand-100 px-6 pb-3 pt-6 dark:bg-brand-900">
           <div className="mx-auto h-[clamp(130px,27dvh,220px)]">
             <ShareArt />
           </div>
         </div>
         <div className="px-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-6">
-          <DialogTitle id="shared-title" role="heading" aria-level={2} className="text-center text-2xl">
+          <DialogTitle className="text-center text-2xl">
             You&apos;re all set
           </DialogTitle>
-          <DialogDescription id="shared-text" className="mt-2 break-words text-center">
+          <DialogDescription className="mt-2 break-words text-center">
             <span className="font-semibold text-ink">{shared.org}</span> can now see the records you chose to share.
           </DialogDescription>
 

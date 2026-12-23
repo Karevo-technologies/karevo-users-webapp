@@ -210,6 +210,30 @@ export function GoogleButton({ label, busy, onClick }: { label: string; busy?: b
   );
 }
 
+/** Apple's logo (Sign in with Apple button guidelines: the logo with the words, in black or white). */
+function AppleLogo() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
+      <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+    </svg>
+  );
+}
+
+/** Black pill with Apple's logo (white in dark mode), the same size as the Google button. */
+export function AppleButton({ label, busy, onClick }: { label: string; busy?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      className="flex h-14 w-full items-center justify-center gap-3 rounded-full bg-black px-6 text-16 font-semibold text-white transition-[background-color,transform] hover:bg-black/85 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-white/90 short:h-11"
+    >
+      <AppleLogo />
+      {busy ? "Waiting for Apple…" : label}
+    </button>
+  );
+}
+
 const pillLinkVariant = {
   primary:
     "bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgba(59,0,197,0.45)] hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400",
@@ -244,7 +268,7 @@ export function AuthActions({ children }: { children: ReactNode }) {
   return <div className="mt-auto space-y-3 pt-10 lg:mt-10 lg:pt-0 lg:short:mt-5 short:space-y-2 short:[&>*]:h-11">{children}</div>;
 }
 
-/** "or" between the Google button and the email form. */
+/** "or" between the Google and Apple buttons and the email form. */
 export function OrDivider({ label = "or" }: { label?: string }) {
   return (
     <div className="my-6 flex items-center gap-4 text-13 text-ink-soft short:my-2.5" role="separator">

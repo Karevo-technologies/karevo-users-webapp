@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage, timeAgo, type LegalVersion, type PreferencesView, type SessionView } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
-import { googleStepError, useGoogleCode } from "../../lib/google";
+import { proofStepError, useAccountProof, type AccountProof, type ProviderProof } from "../../lib/account-proof";
+import { useLastValue } from "../../lib/animation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Activity01Icon,
   BellIcon,
-  Link01Icon,
   Key01Icon,
   SmartPhone01Icon,
   Clock01Icon,
@@ -137,13 +137,19 @@ function SettingsRow({
         <p className="mt-0.5 text-13 text-ink-soft">
           {row.description}
         </p>
+        {/* On a phone the value sits under the description: on the right it squeezed the text to a word per line. */}
+        {row.value && (
+          <p className="mt-1 text-13 font-medium text-ink tabular-nums sm:hidden">
+            {row.value}
+          </p>
+        )}
         {children}
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
         {row.type === "toggle" && row.control}
         {row.value && (
-          <span className="text-14 text-ink-soft tabular-nums">
+          <span className="hidden text-14 text-ink-soft tabular-nums sm:inline">
             {row.value}
           </span>
         )}
@@ -178,21 +184,21 @@ function SettingsRow({
 /* Modals                                                                   */
 /* ---------------------------------------------------------------------- */
 
-type PinChange = { currentPin?: string; password?: string; googleCode?: string; newPin: string };
+type PinChange = { currentPin?: string; password?: string; googleCode?: string; appleIdToken?: string; newPin: string };
 
 function PinModal({
   open,
   onOpenChange,
   onConfirm,
   passwordless,
-  requestGoogleCode,
+  proof,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: (body: PinChange) => Promise<void>;
-  /** Made with Google, no password: a first PIN is confirmed with Google instead. */
+  /** Made with Google or Apple, no password: a first PIN is confirmed there instead. */
   passwordless: boolean;
-  requestGoogleCode: () => Promise<string>;
+  proof: AccountProof;
 }) {
   const [current, setCurrent] = useState("");
   const [firstPin, setFirstPin] = useState(false);
@@ -215,24 +221,25 @@ function PinModal({
     }
   }, [open]);
 
-  const withGoogle = firstPin && passwordless;
+  const withProvider = firstPin && passwordless;
 
   async function handleSubmit() {
-    if (firstPin ? !withGoogle && !password : current.length < 4) {
+    if (firstPin ? !withProvider && !password : current.length < 4) {
       return setError(firstPin ? "Enter your account password." : "Enter your current pin.");
     }
     if (next.length !== 4) return setError("Your new pin must be 4 digits.");
     if (next !== confirm) return setError("New pins don't match.");
-    // Google's popup has to open straight from the click, before any await.
-    const body: Promise<PinChange> = withGoogle
-      ? requestGoogleCode().then((googleCode) => ({ googleCode, newPin: next }))
+    // Google's or Apple's popup has to open straight from the click, before any await.
+    const body: Promise<PinChange> = withProvider
+      ? proof.request().then((p: ProviderProof) => ({ ...p, newPin: next }))
       : Promise.resolve(firstPin ? { password, newPin: next } : { currentPin: current, newPin: next });
     setError("");
     setSaving(true);
     try {
       await onConfirm(await body);
     } catch (e) {
-      setError(googleStepError(e) ?? "");
+      setError(proofStepError(e) ?? "");
+      if (withProvider) proof.done();
     } finally {
       setSaving(false);
     }
@@ -256,8 +263,8 @@ function PinModal({
         </DialogHeader>
 
         <div className="space-y-3 py-1">
-          {withGoogle ? (
-            <p className="text-13 text-muted-foreground">Google will ask you to confirm it&apos;s you.</p>
+          {withProvider ? (
+            <p className="text-13 text-muted-foreground">{proof.name} will ask you to confirm it&apos;s you.</p>
           ) : firstPin ? (
             <div>
               <label className="mb-1.5 block text-12 font-medium text-muted-foreground">
@@ -297,7 +304,7 @@ function PinModal({
             {firstPin
               ? "I already have a pin"
               : passwordless
-                ? "Haven't set a pin yet? Confirm with Google"
+                ? `Haven't set a pin yet? Confirm with ${proof.name}`
                 : "Haven't set a pin yet? Use your password"}
           </button>
           <div>
@@ -363,7 +370,7 @@ function PinModal({
             disabled={saving}
             className="bg-brand-600 hover:bg-brand-700"
           >
-            {saving ? "Saving…" : withGoogle ? "Confirm with Google and save" : "Save new pin"}
+            {saving ? "Saving…" : withProvider ? `Confirm with ${proof.name} and save` : "Save new pin"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -382,17 +389,19 @@ function DeviceRow({
     <div className="flex items-center gap-3 py-3">
       <RowIcon
         icon={
-          device.name.toLowerCase().includes("iphone") ? SmartPhone01Icon : LaptopIcon
+          // The API names phones "Chrome on Android", "Safari on iOS".
+          /\b(android|ios|iphone|ipad)\b/i.test(device.name) ? SmartPhone01Icon : LaptopIcon
         }
         tone="stone"
       />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-14 font-medium text-foreground">
+        {/* The badge drops under a long name instead of breaking onto two lines. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="min-w-0 truncate text-14 font-medium text-foreground">
             {device.name}
           </p>
           {device.current && (
-            <span className="rounded-full bg-success-soft px-2 py-0.5 text-11 font-semibold uppercase tracking-wide text-success">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-success-soft px-2 py-0.5 text-11 font-semibold uppercase tracking-wide text-success">
               This device
             </span>
           )}
@@ -493,7 +502,7 @@ function RemoveDeviceDialog({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => onConfirm(device)}
-            className="bg-danger-soft text-danger hover:bg-danger/15 dark:bg-danger-soft"
+            tone="danger"
           >
             Remove device
           </AlertDialogAction>
@@ -551,7 +560,7 @@ function ResetDeviceDialog({
           <AlertDialogAction
             disabled={!canConfirm}
             onClick={onConfirm}
-            className="bg-danger-soft text-danger hover:bg-danger/15 disabled:opacity-40 dark:bg-danger-soft"
+            tone="danger"
           >
             Reset and sign out
           </AlertDialogAction>
@@ -589,7 +598,7 @@ function PrivacyPolicyModal({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[520px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <div className="mb-1 flex items-center gap-3">
             <RowIcon icon={Shield01Icon} tone="primary" />
@@ -673,7 +682,7 @@ function TermsOfServiceModal({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[520px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <div className="mb-1 flex items-center gap-3">
             <RowIcon icon={FileCheckIcon} tone="primary" />
@@ -753,7 +762,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { logout, user } = useAuth();
-  const google = useGoogleCode();
+  const proof = useAccountProof();
   const sessions = useQuery({
     queryKey: ["sessions"],
     queryFn: () => api<SessionView[]>("/me/sessions"),
@@ -768,7 +777,20 @@ export default function SettingsPage() {
 
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [devicesModalOpen, setDevicesModalOpen] = useState(false);
+  // Sign-in alerts (email and push) link to ?devices=1, which opens the device list; closing it drops the flag.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const devicesFromLink = searchParams.get("devices") === "1";
+  const devicesOpen = devicesModalOpen || devicesFromLink;
+  function setDevicesOpen(open: boolean) {
+    setDevicesModalOpen(open);
+    if (!open && devicesFromLink) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("devices");
+      setSearchParams(next, { replace: true });
+    }
+  }
   const [removeDeviceTarget, setRemoveDeviceTarget] = useState<Device | null>(null);
+  const removeDeviceShown = useLastValue(removeDeviceTarget); // kept while the dialog animates closed
   const [resetDeviceOpen, setResetDeviceOpen] = useState(false);
 
   // Legal modals: the published versions, when Karevo has published any.
@@ -825,13 +847,6 @@ export default function SettingsPage() {
       title: "Notifications",
       description: "Manage alerts and verification updates",
       onClick: () => navigate("/dashboard/settings/notifications"),
-    },
-    {
-      type: "link",
-      icon: Link01Icon,
-      title: "Linked IDs",
-      description: "View connected identity documents",
-      onClick: () => navigate("/dashboard/settings/linked-ids"),
     },
     {
       type: "link",
@@ -959,16 +974,16 @@ export default function SettingsPage() {
         onOpenChange={setPinModalOpen}
         onConfirm={handlePinUpdated}
         passwordless={user?.hasPassword === false}
-        requestGoogleCode={google.requestCode}
+        proof={proof}
       />
       <DevicesModal
-        open={devicesModalOpen}
-        onOpenChange={setDevicesModalOpen}
+        open={devicesOpen}
+        onOpenChange={setDevicesOpen}
         devices={devices}
         onRequestRemove={setRemoveDeviceTarget}
       />
       <RemoveDeviceDialog
-        device={removeDeviceTarget}
+        device={removeDeviceShown}
         open={!!removeDeviceTarget}
         onOpenChange={(o) => !o && setRemoveDeviceTarget(null)}
         onConfirm={handleRemoveDevice}

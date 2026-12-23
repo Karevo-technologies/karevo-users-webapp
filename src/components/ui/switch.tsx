@@ -1,4 +1,6 @@
 import * as React from "react";
+import { m } from "motion/react";
+import { spring } from "../../lib/animation";
 
 export type SwitchProps = {
   checked?: boolean;
@@ -39,11 +41,12 @@ export function Switch({
         (disabled ? " opacity-50 cursor-not-allowed" : "")
       }
     >
-      <span
-        className={
-          "inline-block h-6 w-6 transform rounded-full bg-white shadow-[0_2px_6px_rgba(21,18,43,0.2)] transition-transform duration-200 " +
-          (isChecked ? "translate-x-[22px]" : "translate-x-0.5")
-        }
+      {/* The thumb springs across, with a little overshoot. */}
+      <m.span
+        className="inline-block h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(21,18,43,0.2)]"
+        initial={false}
+        animate={{ x: isChecked ? 22 : 2 }}
+        transition={spring.pop}
       />
     </button>
   );

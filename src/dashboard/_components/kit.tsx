@@ -7,7 +7,9 @@
  * - calm panels (28px radius, hairline border) holding divided rows;
  * - pill buttons in a fixed hierarchy: primary, secondary (sunken), quiet, outline.
  */
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useId, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { m } from "motion/react";
+import { spring } from "../../lib/animation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "../../lib/utils";
@@ -19,7 +21,8 @@ import { Switch } from "../../components/ui/switch";
 
 /** Standard content column under the TopBar. */
 export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("mx-auto max-w-6xl space-y-6 px-4 pb-6 pt-2 lg:p-8", className)}>{children}</main>;
+  // kv-cascade (index.css): the sections rise in one after another.
+  return <main className={cn("kv-cascade mx-auto max-w-6xl space-y-6 px-4 pb-6 pt-2 lg:p-8", className)}>{children}</main>;
 }
 
 /** Large left-aligned page title with a one-line reason under it. */
@@ -145,6 +148,7 @@ export function ListRow({
   meta,
   trailing,
   onClick,
+  wrap,
   className,
 }: {
   avatar?: ReactNode;
@@ -154,13 +158,16 @@ export function ListRow({
   meta?: ReactNode;
   trailing?: ReactNode;
   onClick?: () => void;
+  /** Long titles wrap onto a second line instead of being cut off (activity, where the whole event matters). */
+  wrap?: boolean;
   className?: string;
 }) {
   const body = (
     <>
       {avatar}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-15 font-medium text-ink">{title}</span>
+        {/* No "block" with line-clamp: Tailwind emits display after line-clamp, so it would undo the clamp. */}
+        <span className={cn("text-15 font-medium text-ink", wrap ? "line-clamp-2 [overflow-wrap:anywhere]" : "block truncate")}>{title}</span>
         {detail && <span className="block truncate text-13 text-ink-soft">{detail}</span>}
         {meta && <span className="mt-0.5 block truncate text-12 text-ink-soft tabular-nums">{meta}</span>}
       </span>
@@ -278,7 +285,8 @@ export function PillButton({
     <button
       type={type}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,transform] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+        // Presses in quickly and springs back past full size, like iOS buttons.
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,transform] duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.96] active:duration-100 disabled:pointer-events-none disabled:opacity-50",
         pillVariant[variant],
         pillSize[size],
         block && "w-full",
@@ -300,7 +308,7 @@ export function ActionCircle({ label, icon, onClick }: { label: string; icon: Ic
       onClick={onClick}
       className="group flex flex-col items-center gap-3 rounded-2xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white transition-transform group-hover:bg-brand-700 group-active:scale-95 dark:bg-brand-500 dark:group-hover:bg-brand-400">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white transition-[background-color,transform] duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] group-hover:bg-brand-700 group-active:scale-90 group-active:duration-100 dark:bg-brand-500 dark:group-hover:bg-brand-400">
         <HugeiconsIcon icon={icon} size={22} strokeWidth={1.75} />
       </span>
       <span className="text-14 font-semibold text-brand-700 dark:text-brand-300">{label}</span>
@@ -323,6 +331,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: ReactNode }[];
   className?: string;
 }) {
+  const id = useId();
   return (
     <div role="tablist" className={cn("inline-flex rounded-full bg-muted p-1", className)}>
       {options.map((o) => {
@@ -335,11 +344,13 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-13 font-semibold transition-colors",
-              active ? "bg-card text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+              "relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-13 font-semibold transition-colors",
+              active ? "text-ink" : "text-ink-soft hover:text-ink",
             )}
           >
-            {o.label}
+            {/* The white pill slides to the picked option. */}
+            {active && <m.span layoutId={`segmented-${id}`} transition={spring.pop} className="absolute inset-0 rounded-full bg-card shadow-sm" />}
+            <span className="relative inline-flex items-center gap-1.5">{o.label}</span>
           </button>
         );
       })}

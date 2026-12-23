@@ -10,6 +10,7 @@ import {
   type TwoFactorChallenge,
   type UserView,
 } from "../lib/api";
+import { stopPushHere } from "../lib/push";
 
 type User = UserView & {
   onboardingCompleted: boolean;
@@ -37,6 +38,7 @@ type AuthContextValue = {
   register: (details: RegisterDetails) => Promise<void>;
   /** Sign in or sign up with the one-time code from Google's popup (see lib/google.ts). */
   loginWithGoogle: (code: string) => Promise<void>;
+  loginWithApple: (idToken: string, name?: { firstName?: string; lastName?: string }) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setOnboardingCompleted: (completed: boolean) => void;
@@ -121,6 +123,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     startSession(res);
   }, []);
 
+  /** Apple only sends the name the first time someone signs in with Apple. */
+  const loginWithApple = useCallback(async (idToken: string, name?: { firstName?: string; lastName?: string }) => {
+    const firstName = name?.firstName?.trim().slice(0, 60);
+    const lastName = name?.lastName?.trim().slice(0, 60);
+    const res = await api<AuthResponse | TwoFactorChallenge>("/auth/apple", {
+      method: "POST",
+      body: { idToken, ...(firstName || lastName ? { name: { firstName, lastName } } : {}) },
+      noRetry: true,
+    });
+    startSession(res);
+  }, []);
+
   const register = useCallback(async ({ name, email, password, signupToken }: RegisterDetails) => {
     const res = await api<AuthResponse>("/auth/register", {
       method: "POST",
@@ -131,6 +145,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Signing out on purpose stops push alerts on this browser, while still
+    // signed in to tell the server. Sign-outs for inactivity don't come here.
+    await stopPushHere();
     try {
       await api<void>("/auth/logout", { method: "POST", noRetry: true });
     } catch {
@@ -175,6 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       confirmEmail,
       register,
       loginWithGoogle,
+      loginWithApple,
       logout,
       refreshUser,
       setOnboardingCompleted,
@@ -182,7 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAvatar,
       markPasswordSet,
     }),
-    [user, initializing, login, confirmEmail, register, loginWithGoogle, logout, refreshUser, setOnboardingCompleted, completeOnboarding, setAvatar, markPasswordSet],
+    [user, initializing, login, confirmEmail, register, loginWithGoogle, loginWithApple, logout, refreshUser, setOnboardingCompleted, completeOnboarding, setAvatar, markPasswordSet],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
