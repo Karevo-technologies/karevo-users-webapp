@@ -1,113 +1,54 @@
 import * as React from "react";
 import { cn } from "../../lib/utils";
+import { ModalClose, ModalDescription, ModalPanel, ModalRoot, ModalTitle, type ModalPanelProps } from "./modal";
+import { useSheetDragProps } from "./sheet-drag";
 
 /**
- * Minimal Dialog primitives.
- *
- * Lightweight replacements for @radix-ui/react-dialog to keep the app
- * compiling without additional dependencies.
+ * Dialog on the shared modal (./modal): a bottom sheet on phones that drags
+ * down to close, a centred card on larger screens, with a close button, Escape
+ * and a tap outside to close it.
  */
-
-export function Dialog(props: {
+export function Dialog({
+  open = false,
+  onOpenChange,
+  children,
+}: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children?: React.ReactNode;
 }) {
-  const shouldShow = props.open ?? false;
-  if (!shouldShow) return null;
-  return <>{props.children}</>;
-}
-
-export function DialogTrigger(_props: Record<string, unknown>) {
-  return null;
-}
-
-export function DialogPortal(props: { children?: React.ReactNode }) {
-  return <>{props.children}</>;
-}
-
-export function DialogOverlay(_props: Record<string, unknown>) {
-  return null;
-}
-
-export function DialogContent({
-  className,
-  children,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      {/* Glassmorphism backdrop */}
-      <div
-        className="absolute inset-0 bg-[#15122b]/40 dark:bg-black/60"
-        aria-hidden="true"
-      />
-      <div
-        className={cn(
-          "relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-card p-6 pb-8 shadow-2xl sm:rounded-[28px] sm:pb-6",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    </div>
+    <ModalRoot open={open} onOpenChange={(o) => onOpenChange?.(o)}>
+      {children}
+    </ModalRoot>
   );
 }
 
-export function DialogHeader({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col space-y-2 text-left",
-        className,
-      )}
-      {...props}
-    />
-  );
+export function DialogContent(props: ModalPanelProps) {
+  return <ModalPanel {...props} />;
 }
 
-export function DialogFooter({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
-      {...props}
-    />
-  );
+export const DialogClose = ModalClose;
+
+export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  // On a phone the header is a drag handle too: pull it down to close the sheet.
+  // Right padding keeps a long title clear of the close button.
+  const drag = useSheetDragProps();
+  return <div className={cn("flex flex-col space-y-2 pr-10 text-left", drag.onPointerDown && "touch-none select-none", className)} {...drag} {...props} />;
 }
 
-export function DialogTitle({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
-  return (
-    <div
-      className={cn(
-        "kv-display text-xl font-bold leading-tight tracking-tight text-ink",
-        className,
-      )}
-      {...props}
-    />
-  );
+export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
 }
 
-export function DialogDescription({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLParagraphElement>) {
+export function DialogTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+  return <ModalTitle className={cn("kv-display text-xl font-bold leading-tight tracking-tight text-ink", className)} {...props} />;
+}
+
+export function DialogDescription({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      className={cn("text-15 leading-relaxed text-ink-soft", className)}
-      {...props}
-    />
+    <ModalDescription asChild>
+      <div className={cn("text-15 leading-relaxed text-ink-soft", className)} {...props} />
+    </ModalDescription>
   );
 }

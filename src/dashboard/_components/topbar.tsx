@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, m } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   BellIcon,
@@ -13,6 +14,7 @@ import {
 import ThemeToggle from "./themetoggle";
 import { UserAvatar } from "./UserAvatar";
 import { useAuth } from "../../context/AuthContext";
+import { spring } from "../../lib/animation";
 import { api, timeAgo, type ActivityView, type ConsentView, type Page } from "../../lib/api";
 
 export interface TopBarAction {
@@ -153,7 +155,9 @@ export default function TopBar({
               >
                 <UserAvatar className="h-10 w-10 text-sm" />
               </button>
-              {profileOpen && <ProfileMenu align="left" onClose={() => setProfileOpen(false)} onLogout={() => { logout(); navigate("/login"); }} />}
+              <AnimatePresence>
+                {profileOpen && <ProfileMenu align="left" onClose={() => setProfileOpen(false)} onLogout={() => { logout(); navigate("/login"); }} />}
+              </AnimatePresence>
             </div>
             <div className="min-w-0 lg:hidden">
               <p className="text-12 leading-tight text-ink-soft">{greeting()}</p>
@@ -183,15 +187,36 @@ export default function TopBar({
                 className={iconButton}
               >
                 <HugeiconsIcon icon={BellIcon} size={20} strokeWidth={1.75} />
-                {unreadCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-10 font-bold text-white ring-2 ring-paper">
-                    {unreadCount}
-                  </span>
-                )}
+                {/* Pops in; a new count rolls down into place. */}
+                <AnimatePresence>
+                  {unreadCount > 0 && (
+                    <m.span
+                      key="badge"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      exit={{ scale: 0 }}
+                      transition={spring.pop}
+                      className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center overflow-hidden rounded-full bg-brand-600 px-1 text-10 font-bold text-white ring-2 ring-paper"
+                    >
+                      <m.span key={unreadCount} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={spring.pop}>
+                        {unreadCount}
+                      </m.span>
+                    </m.span>
+                  )}
+                </AnimatePresence>
               </button>
 
+              <AnimatePresence>
               {notifsOpen && (
-                <div className="absolute right-0 mt-2 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-3xl border border-cloud bg-card shadow-xl">
+                <m.div
+                  // Grows out of the bell, like an iOS menu.
+                  initial={{ opacity: 0, scale: 0.92, y: -8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: -6, transition: { duration: 0.14, ease: "easeIn" } }}
+                  transition={spring.snappy}
+                  style={{ transformOrigin: "top right" }}
+                  className="absolute right-0 mt-2 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-3xl border border-cloud bg-card shadow-xl"
+                >
                   <div className="flex items-center justify-between border-b border-cloud px-4 py-3">
                     <span className="text-13 font-semibold text-ink">Notifications</span>
                     {unreadCount > 0 && (
@@ -229,8 +254,9 @@ export default function TopBar({
                       })
                     )}
                   </div>
-                </div>
+                </m.div>
               )}
+              </AnimatePresence>
             </div>
 
             {/* Desktop avatar */}
@@ -285,7 +311,14 @@ function ProfileMenu({ align, onClose, onLogout }: { align: "left" | "right"; on
   };
   const item = "flex w-full items-center gap-2.5 px-4 py-2.5 text-13 text-ink transition-colors hover:bg-muted/60";
   return (
-    <div className={`absolute ${align === "left" ? "left-0" : "right-0"} z-40 mt-2 w-[250px] overflow-hidden rounded-3xl border border-cloud bg-card shadow-xl`}>
+    <m.div
+      initial={{ opacity: 0, scale: 0.92, y: -8 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96, y: -6, transition: { duration: 0.14, ease: "easeIn" } }}
+      transition={spring.snappy}
+      style={{ transformOrigin: align === "left" ? "top left" : "top right" }}
+      className={`absolute ${align === "left" ? "left-0" : "right-0"} z-40 mt-2 w-[250px] overflow-hidden rounded-3xl border border-cloud bg-card shadow-xl`}
+    >
       <div className="border-b border-cloud px-4 py-3">
         <p className="truncate text-14 font-semibold text-ink">{user?.name ?? "User"}</p>
         <p className="truncate text-12 text-ink-soft">{user?.email ?? ""}</p>
@@ -313,7 +346,7 @@ function ProfileMenu({ align, onClose, onLogout }: { align: "left" | "right"; on
           Log out
         </button>
       </div>
-    </div>
+    </m.div>
   );
 }
 
@@ -337,7 +370,7 @@ function DesktopProfile({ onLogout }: { onLogout: () => void }) {
       >
         <UserAvatar className="h-10 w-10 text-sm" />
       </button>
-      {open && <ProfileMenu align="right" onClose={() => setOpen(false)} onLogout={onLogout} />}
+      <AnimatePresence>{open && <ProfileMenu align="right" onClose={() => setOpen(false)} onLogout={onLogout} />}</AnimatePresence>
     </div>
   );
 }

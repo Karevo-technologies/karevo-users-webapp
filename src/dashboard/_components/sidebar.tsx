@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { m } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   FileValidationIcon,
@@ -12,6 +13,7 @@ import logoMark from "../../assets/logo-mark.png";
 import { Link, useLocation } from "react-router-dom";
 import { VisitQrModal } from "./VisitQrModal";
 import { MoreDrawer } from "./MoreDrawer";
+import { spring } from "../../lib/animation";
 
 type NavItem = { label: string; href: string; icon: typeof Home01Icon };
 
@@ -51,11 +53,13 @@ function TabFace({ icon, label, active }: { icon: typeof Home01Icon; label: stri
     <>
       <span
         className={
-          "flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200 " +
-          (active ? "bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-300" : "text-ink-soft")
+          "relative flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-200 " +
+          (active ? "text-brand-600 dark:text-brand-300" : "text-ink-soft")
         }
       >
-        <HugeiconsIcon icon={icon} size={21} strokeWidth={active ? 2.2 : 1.7} />
+        {/* One pill for the whole bar: it slides to the tab you pick. */}
+        {active && <m.span layoutId="tab-pill" transition={spring.pop} className="absolute inset-0 rounded-full bg-brand-50 dark:bg-brand-950/60" />}
+        <HugeiconsIcon icon={icon} size={21} strokeWidth={active ? 2.2 : 1.7} className="relative" />
       </span>
       <span className={active ? "text-brand-600 dark:text-brand-300" : "text-ink-soft"}>{label}</span>
     </>
@@ -64,10 +68,11 @@ function TabFace({ icon, label, active }: { icon: typeof Home01Icon; label: stri
 
 const tabClass = "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-11 font-semibold";
 
-function MobileTab({ item, active }: { item: NavItem; active: boolean }) {
+/** `active`: the page you're on (for screen readers); `selected`: where the pill sits. */
+function MobileTab({ item, active, selected }: { item: NavItem; active: boolean; selected: boolean }) {
   return (
     <Link to={item.href} aria-current={active ? "page" : undefined} className={tabClass}>
-      <TabFace icon={item.icon} label={item.label} active={active} />
+      <TabFace icon={item.icon} label={item.label} active={selected} />
     </Link>
   );
 }
@@ -79,6 +84,8 @@ export default function Sidebar() {
   const moreTabRef = useRef<HTMLButtonElement>(null);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const onMorePage = isPathActive(pathname ?? "", "/dashboard/settings");
+  // Exactly one tab looks selected, so the sliding pill has one place to be: More while its drawer is open.
+  const activeTab = moreOpen || onMorePage ? "more" : [...mobileLeft, ...mobileRight].find((i) => isPathActive(pathname ?? "", i.href))?.href;
 
   return (
     <>
@@ -98,14 +105,13 @@ export default function Sidebar() {
                 to={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={
-                  "flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-colors " +
-                  (isActive
-                    ? "bg-brand-50 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300"
-                    : "text-ink-soft hover:bg-muted hover:text-ink")
+                  "relative flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-colors " +
+                  (isActive ? "text-brand-700 dark:text-brand-300" : "text-ink-soft hover:bg-muted hover:text-ink")
                 }
               >
-                <HugeiconsIcon icon={item.icon} size={20} strokeWidth={isActive ? 2.2 : 1.75} />
-                {item.label}
+                {isActive && <m.span layoutId="rail-pill" transition={spring.snappy} className="absolute inset-0 rounded-2xl bg-brand-50 dark:bg-brand-950/50" />}
+                <HugeiconsIcon icon={item.icon} size={20} strokeWidth={isActive ? 2.2 : 1.75} className="relative" />
+                <span className="relative">{item.label}</span>
               </Link>
             );
           })}
@@ -134,7 +140,7 @@ export default function Sidebar() {
           aria-label="Main"
         >
           {mobileLeft.map((item) => (
-            <MobileTab key={item.href} item={item} active={isPathActive(pathname ?? "", item.href)} />
+            <MobileTab key={item.href} item={item} active={isPathActive(pathname ?? "", item.href)} selected={activeTab === item.href} />
           ))}
 
           {/* Raised centre button: the visit QR is what patients reach for most */}
@@ -143,7 +149,7 @@ export default function Sidebar() {
               type="button"
               onClick={() => setQrOpen(true)}
               aria-label="Show visit QR"
-              className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/40 ring-4 ring-paper transition-transform active:scale-95"
+              className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/40 ring-4 ring-paper transition-transform duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] active:scale-90"
             >
               <HugeiconsIcon icon={QrCodeIcon} size={24} strokeWidth={2} />
             </button>
@@ -151,7 +157,7 @@ export default function Sidebar() {
           </div>
 
           {mobileRight.map((item) => (
-            <MobileTab key={item.href} item={item} active={isPathActive(pathname ?? "", item.href)} />
+            <MobileTab key={item.href} item={item} active={isPathActive(pathname ?? "", item.href)} selected={activeTab === item.href} />
           ))}
 
           {/* "More" opens a drawer instead of navigating */}
@@ -164,13 +170,13 @@ export default function Sidebar() {
             aria-current={onMorePage ? "page" : undefined}
             className={tabClass}
           >
-            <TabFace icon={MoreHorizontalCircle01Icon} label="More" active={moreOpen || onMorePage} />
+            <TabFace icon={MoreHorizontalCircle01Icon} label="More" active={activeTab === "more"} />
           </button>
         </nav>
       </div>
 
-      <MoreDrawer open={moreOpen} onClose={closeMore} returnFocusTo={moreTabRef} />
-      {qrOpen && <VisitQrModal open onOpenChange={setQrOpen} />}
+      <MoreDrawer open={moreOpen} onClose={closeMore} />
+      <VisitQrModal open={qrOpen} onOpenChange={setQrOpen} />
     </>
   );
 }

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, CATEGORY_LABEL, timeAgo, type ConsentView, type Page } from "@/lib/api";
 import { type IconSvgElement } from "@hugeicons/react";
+import { m } from "motion/react";
+import { useLastValue } from "../../lib/animation";
 import {
   Building02Icon,
   LandmarkIcon,
@@ -197,7 +199,7 @@ function CountdownRing({ daysLeft, totalDays, size = 44 }: { daysLeft: number; t
     >
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-cloud" strokeWidth="3" />
-        <circle
+        <m.circle
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -206,8 +208,9 @@ function CountdownRing({ daysLeft, totalDays, size = 44 }: { daysLeft: number; t
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - pct)}
-          style={{ transition: "stroke-dashoffset 700ms ease" }}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - pct) }}
+          transition={{ type: "spring", visualDuration: 0.9, bounce: 0.1 }}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center text-11 font-semibold tabular-nums">{daysLeft}d</div>
@@ -229,7 +232,7 @@ function PendingRow({
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <Avatar icon={ORG_ICON[item.kind]} tone="brand" />
         <div className="min-w-0">
-          <p className="truncate text-15 font-medium text-ink">{item.org}</p>
+          <p className="line-clamp-2 text-15 font-medium text-ink [overflow-wrap:anywhere]">{item.org}</p>
           <p className="truncate text-13 text-ink-soft">{item.scope.join(", ")}</p>
           <p className="mt-0.5 text-12 text-ink-soft tabular-nums">
             Asked {item.requestedAt} · for {item.requestedDays} days
@@ -344,7 +347,7 @@ function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-danger-soft text-danger hover:bg-danger/15 dark:bg-danger-soft dark:hover:bg-danger/20">
+          <AlertDialogAction onClick={onConfirm} tone="danger">
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -458,6 +461,12 @@ export default function ConsentsPage() {
   const [detailsTarget, setDetailsTarget] = useState<DetailsItem | null>(null);
 
   const [shared, setShared] = useState<SharedSummary | null>(null);
+  // What each dialog shows while it animates closed after its subject is cleared.
+  const approveShown = useLastValue(approveTarget);
+  const declineShown = useLastValue(declineTarget);
+  const revokeShown = useLastValue(revokeTarget);
+  const detailsShown = useLastValue(detailsTarget);
+  const sharedShown = useLastValue(shared);
 
   const { toast, fireToast } = useToast();
 
@@ -562,6 +571,7 @@ export default function ConsentsPage() {
                 : active.map((item) => (
                   <ListRow
                     key={item.id}
+                    wrap
                     onClick={() => setDetailsTarget(item)}
                     avatar={<Avatar icon={ORG_ICON[item.kind]} tone="brand" />}
                     title={item.org}
@@ -597,6 +607,7 @@ export default function ConsentsPage() {
                 : history.map((item) => (
                   <ListRow
                     key={item.id}
+                    wrap
                     onClick={() => setDetailsTarget(item)}
                     avatar={<Avatar icon={ORG_ICON[item.kind]} />}
                     title={item.org}
@@ -611,39 +622,39 @@ export default function ConsentsPage() {
 
       <ApproveModal
         key={approveTarget?.id ?? "none"}
-        item={approveTarget}
+        item={approveShown}
         open={!!approveTarget}
         onOpenChange={(o) => !o && setApproveTarget(null)}
         onConfirm={handleApprove}
       />
-      {declineTarget && (
+      {declineShown && (
         <ConfirmDialog
-          open
+          open={!!declineTarget}
           onOpenChange={(o) => !o && setDeclineTarget(null)}
-          title={`Decline ${declineTarget.org}?`}
-          description={`They won't see your ${declineTarget.scope.join(", ").toLowerCase()}. They can send a new request later.`}
+          title={`Decline ${declineShown.org}?`}
+          description={`They won't see your ${declineShown.scope.join(", ").toLowerCase()}. They can send a new request later.`}
           confirmLabel="Decline request"
-          onConfirm={() => handleDecline(declineTarget)}
+          onConfirm={() => handleDecline(declineShown)}
         />
       )}
-      {revokeTarget && (
+      {revokeShown && (
         <ConfirmDialog
-          open
+          open={!!revokeTarget}
           onOpenChange={(o) => !o && setRevokeTarget(null)}
-          title={`Revoke access for ${revokeTarget.org}?`}
-          description={`They lose access to your ${revokeTarget.scope.join(", ").toLowerCase()} right away. To see them again, they'd have to send a new request.`}
+          title={`Revoke access for ${revokeShown.org}?`}
+          description={`They lose access to your ${revokeShown.scope.join(", ").toLowerCase()} right away. To see them again, they'd have to send a new request.`}
           confirmLabel="Revoke access"
-          onConfirm={() => handleRevoke(revokeTarget)}
+          onConfirm={() => handleRevoke(revokeShown)}
         />
       )}
       <DetailsModal
-        item={detailsTarget}
+        item={detailsShown}
         open={!!detailsTarget}
         onOpenChange={(o) => !o && setDetailsTarget(null)}
         onOpenRevoke={setRevokeTarget}
       />
 
-      {shared && <SharedSheet shared={shared} onClose={() => setShared(null)} />}
+      {sharedShown && <SharedSheet shared={sharedShown} open={!!shared} onClose={() => setShared(null)} />}
 
       <Toast toast={toast} />
     </div>

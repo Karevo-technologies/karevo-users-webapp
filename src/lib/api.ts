@@ -12,6 +12,12 @@
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api/v1";
 
+/** Opened as an installed app: sign-ins then read "Karevo app on Android" instead of "Chrome on Android". */
+const INSTALLED_APP =
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true);
+
 let accessToken: string | null = null;
 let refreshing: Promise<boolean> | null = null;
 let onSessionLost: (() => void) | null = null;
@@ -97,6 +103,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
       headers: {
         ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...(INSTALLED_APP ? { "X-Karevo-App": "installed" } : {}),
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
@@ -161,6 +168,8 @@ export interface UserView {
    * sensitive changes with Google instead. Missing on older API builds.
    */
   hasPassword?: boolean;
+  /** How an account with no password signs in, and so confirms sensitive changes. Missing on older API builds. */
+  provider?: "google" | "apple" | null;
   createdAt: string;
 }
 

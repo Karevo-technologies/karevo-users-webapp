@@ -7,7 +7,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { EyeIcon, EyeOffIcon } from "@hugeicons/core-free-icons";
 import { BackButton, PillButton } from "../../dashboard/_components/kit";
 import { GOOGLE_SIGN_IN_ENABLED, useGoogleSignIn } from "../../lib/google";
-import { AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert, GoogleButton, OrDivider, PillLink } from "../auth-shell";
+import { APPLE_SIGN_IN_ENABLED, useAppleSignIn } from "../../lib/apple";
+import { AppleButton, AuthActions, AuthShell, AuthTitle, FieldError, FieldLabel, FormAlert, GoogleButton, OrDivider, PillLink } from "../auth-shell";
 import { MailArt } from "../../components/illustrations";
 import { CodeInput, OpenEmailLink, ResendButton } from "../auth-inputs";
 
@@ -15,6 +16,8 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const { login, confirmEmail } = useAuth();
   const google = useGoogleSignIn();
+  const apple = useAppleSignIn();
+  const providers = [GOOGLE_SIGN_IN_ENABLED && "Google", APPLE_SIGN_IN_ENABLED && "Apple"].filter(Boolean).join(" or ");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -136,25 +139,39 @@ const LoginPage = () => {
         title="Welcome back"
         reason={
           // The error takes this line's place, so the form doesn't grow.
-          error || google.error
+          error || google.error || apple.error
             ? undefined
-            : GOOGLE_SIGN_IN_ENABLED
-            ? "Use Google, or your email and password."
+            : providers
+            ? `Use ${providers}, or your email and password.`
             : "Use your email and password."
         }
       />
 
-      <FormAlert>{error || google.error}</FormAlert>
-      {GOOGLE_SIGN_IN_ENABLED && (
+      <FormAlert>{error || google.error || apple.error}</FormAlert>
+      {providers && (
         <>
-          <GoogleButton
-            label="Continue with Google"
-            busy={google.busy}
-            onClick={() => {
-              setError("");
-              google.signIn();
-            }}
-          />
+          <div className="space-y-3 short:space-y-2">
+            {GOOGLE_SIGN_IN_ENABLED && (
+              <GoogleButton
+                label="Continue with Google"
+                busy={google.busy}
+                onClick={() => {
+                  setError("");
+                  google.signIn();
+                }}
+              />
+            )}
+            {APPLE_SIGN_IN_ENABLED && (
+              <AppleButton
+                label="Continue with Apple"
+                busy={apple.busy}
+                onClick={() => {
+                  setError("");
+                  apple.signIn();
+                }}
+              />
+            )}
+          </div>
           <OrDivider label="or use your email" />
         </>
       )}

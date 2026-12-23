@@ -2,6 +2,8 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, timeAgo, type ActivityView, type IntegrityView, type Page } from "../../lib/api";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { m } from "motion/react";
+import { CountUp } from "../../lib/motion";
 import {
   Shield01Icon,
   Key01Icon,
@@ -56,7 +58,8 @@ function ScoreRing({ score }: { score: number }) {
     <div className={`relative ${tone}`} style={{ width: size, height: size }} role="img" aria-label={`Protection score ${score} out of 100`}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="stroke-cloud" strokeWidth="8" />
-        <circle
+        {/* Draws itself in on a spring while the number counts up. */}
+        <m.circle
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -65,12 +68,13 @@ function ScoreRing({ score }: { score: number }) {
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - Math.max(0, Math.min(100, score)) / 100)}
-          style={{ transition: "stroke-dashoffset 900ms ease-out" }}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(100, score)) / 100) }}
+          transition={{ type: "spring", visualDuration: 1.1, bounce: 0.12 }}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
-        <span className="kv-display text-38 font-bold leading-none text-ink tabular-nums">{score}</span>
+        <CountUp value={score} className="kv-display text-38 font-bold leading-none text-ink tabular-nums" />
       </div>
     </div>
   );
@@ -119,12 +123,14 @@ export default function SecurityPage() {
         </section>
 
         <div className="grid gap-4 lg:grid-cols-5">
-          <div className="space-y-4 lg:col-span-3">
+          {/* min-w-0: a long organisation name or record title can't stretch the page past the screen. */}
+          <div className="min-w-0 space-y-4 lg:col-span-3">
             {factors.length > 0 && (
               <Panel title="Your protection">
                 {factors.map((f) => (
                   <ListRow
                     key={f.key}
+                    wrap
                     avatar={<Avatar icon={f.ok ? Tick02Icon : Alert02Icon} tone={f.ok ? "success" : "warning"} />}
                     title={f.label}
                     trailing={<StatusBadge tone={f.ok ? "success" : "warning"}>{f.ok ? "Done" : "To do"}</StatusBadge>}
@@ -146,7 +152,7 @@ export default function SecurityPage() {
             </Panel>
           </div>
 
-          <div className="space-y-4 lg:col-span-2">
+          <div className="min-w-0 space-y-4 lg:col-span-2">
             <Panel title="Recent activity" description="Sign-ins and changes on your account">
               {activityQ.isLoading ? (
                 Array.from({ length: 3 }, (_, i) => <SkeletonRow key={i} className="py-3.5" />)
@@ -156,6 +162,7 @@ export default function SecurityPage() {
                 activity.map((a) => (
                   <ListRow
                     key={a.id}
+                    wrap
                     avatar={<Avatar icon={ACTIVITY_ICON[a.kind] ?? EyeIcon} />}
                     title={a.event}
                     detail={[a.device, a.location].filter(Boolean).join(" · ") || "Karevo"}

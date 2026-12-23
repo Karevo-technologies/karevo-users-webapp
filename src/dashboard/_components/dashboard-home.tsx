@@ -135,6 +135,7 @@ export default function DashboardHome() {
                 {pending.slice(0, PREVIEW_ROWS).map((c) => (
                   <ListRow
                     key={c.id}
+                    wrap
                     onClick={() => navigate("/dashboard/consents")}
                     avatar={<Avatar initial={c.org.name} tone="brand" />}
                     title={`${c.org.name} wants access`}
@@ -165,6 +166,7 @@ export default function DashboardHome() {
             {activity.slice(0, PREVIEW_ROWS).map((a) => (
               <ListRow
                 key={a.id}
+                wrap
                 avatar={<Avatar icon={ACTIVITY_ICON[a.kind] ?? EyeIcon} />}
                 title={a.event}
                 detail={[a.device, a.location].filter(Boolean).join(" · ")}
@@ -197,7 +199,7 @@ export default function DashboardHome() {
         </Panel>
       </div>
 
-      {qrOpen && <VisitQrModal open onOpenChange={setQrOpen} />}
+      <VisitQrModal open={qrOpen} onOpenChange={setQrOpen} />
     </div>
   );
 }
