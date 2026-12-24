@@ -16,6 +16,7 @@ import SettingsPage from "./dashboard/settings/page";
 import NotificationsPage from "./dashboard/settings/notifications/page";
 import OfflineSharingPage from "./dashboard/settings/offline-sharing/page";
 import SupportPage from "./dashboard/settings/support/page";
+import FeedPage from "./dashboard/feed/page";
 import SafeguardPage from "./dashboard/security/page";
 import QrScanPage from "./dashboard/scan/page";
 import ProfilePage from "./dashboard/profile/page";
@@ -198,6 +199,17 @@ export default function App() {
           <ProtectedRoute>
             <DashboardLayout>
               <SupportPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/dashboard/feed"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <FeedPage />
             </DashboardLayout>
           </ProtectedRoute>
         }
