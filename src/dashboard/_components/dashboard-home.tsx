@@ -25,6 +25,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { Skeleton, SkeletonRow } from "../../components/ui/skeleton";
 import { ActionCircle, Avatar, ListRow, Panel, PillButton, StatusBadge } from "./kit";
+import FeedPreview from "../feed/FeedPreview";
 
 /*
  * Home follows the design guidelines doc ("Design guidelines from reference
@@ -174,6 +175,8 @@ export default function DashboardHome() {
               />
             ))}
           </Panel>
+
+          <FeedPreview />
         </div>
 
         {/* Summary: plain figures, colour only where the state means something */}

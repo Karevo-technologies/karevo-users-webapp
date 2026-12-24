@@ -6,6 +6,7 @@ import {
   Home01Icon,
   MedicalFileIcon,
   MoreHorizontalCircle01Icon,
+  News01Icon,
   QrCodeIcon,
   Setting07Icon,
 } from "@hugeicons/core-free-icons";
@@ -21,6 +22,7 @@ const desktopItems: NavItem[] = [
   { label: "Home", href: "/dashboard/home", icon: Home01Icon },
   { label: "Records", href: "/dashboard/records", icon: MedicalFileIcon },
   { label: "Consents", href: "/dashboard/consents", icon: FileValidationIcon },
+  { label: "Feed", href: "/dashboard/feed", icon: News01Icon },
   { label: "Settings", href: "/dashboard/settings", icon: Setting07Icon },
 ];
 
@@ -83,7 +85,8 @@ export default function Sidebar() {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreTabRef = useRef<HTMLButtonElement>(null);
   const closeMore = useCallback(() => setMoreOpen(false), []);
-  const onMorePage = isPathActive(pathname ?? "", "/dashboard/settings");
+  // The Feed is a sidebar item of its own on desktop, but on a phone it's reached from the More drawer too.
+  const onMorePage = isPathActive(pathname ?? "", "/dashboard/settings") || isPathActive(pathname ?? "", "/dashboard/feed");
   // Exactly one tab looks selected, so the sliding pill has one place to be: More while its drawer is open.
   const activeTab = moreOpen || onMorePage ? "more" : [...mobileLeft, ...mobileRight].find((i) => isPathActive(pathname ?? "", i.href))?.href;
 
