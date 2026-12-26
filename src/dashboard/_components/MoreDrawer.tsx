@@ -14,6 +14,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useTour } from "./DashboardTour";
 import { StatusBadge } from "./kit";
 import { UserAvatar } from "./UserAvatar";
+import { maskKarevoId } from "./hidden-id";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 
 type Item = { label: string; description: string; icon: IconSvgElement; href: string };
@@ -75,7 +76,8 @@ export function MoreDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <span className="block truncate text-16 font-semibold text-ink">{user?.name ?? "Your account"}</span>
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <StatusBadge tone="brand">Karevo ID</StatusBadge>
-                <span className="kv-mono truncate text-13 text-ink-soft">{user?.karevoId ?? "—"}</span>
+                {/* Always masked here; Home and Profile can show it in full. */}
+                <span className="kv-mono truncate text-13 text-ink-soft">{user?.karevoId ? maskKarevoId(user.karevoId) : "—"}</span>
               </span>
             </span>
             <HugeiconsIcon icon={ChevronRightIcon} size={18} strokeWidth={1.75} className="shrink-0 text-ink-soft" />

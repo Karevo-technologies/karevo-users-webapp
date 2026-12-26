@@ -17,6 +17,7 @@ import {
   Shield01Icon,
   CheckmarkCircle02Icon,
   EyeIcon,
+  EyeOffIcon,
   QrCodeIcon,
   FileValidationIcon,
   Copy01Icon,
@@ -26,6 +27,8 @@ import { useAuth } from "../../context/AuthContext";
 import { Skeleton, SkeletonRow } from "../../components/ui/skeleton";
 import { ActionCircle, Avatar, ListRow, Panel, PillButton, StatusBadge } from "./kit";
 import FeedPreview from "../feed/FeedPreview";
+import { KarevoIdText } from "./HiddenId";
+import { useReveal } from "./hidden-id";
 
 /*
  * Home follows the design guidelines doc ("Design guidelines from reference
@@ -51,6 +54,7 @@ export default function DashboardHome() {
   const karevoId = user?.karevoId;
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const id = useReveal();
 
   const summaryQ = useQuery({
     queryKey: ["summary"],
@@ -106,19 +110,18 @@ export default function DashboardHome() {
               {status && <StatusBadge tone={status.tone}>{status.label}</StatusBadge>}
             </div>
             <p className="kv-display mt-1 whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight text-ink tabular-nums min-[360px]:text-32 sm:text-38">
-              {karevoId ?? "—"}
+              {karevoId ? <KarevoIdText id={karevoId} shown={id.shown} /> : "—"}
             </p>
 
-            <PillButton
-              variant="secondary"
-              size="sm"
-              icon={copied ? Tick02Icon : Copy01Icon}
-              onClick={copyId}
-              disabled={!karevoId}
-              className="mt-4"
-            >
-              {copied ? "Copied" : "Copy ID"}
-            </PillButton>
+            {/* Hidden by default, for people looking over a shoulder. Copying works either way. */}
+            <div className="mt-4 flex items-center gap-2">
+              <PillButton variant="secondary" size="sm" icon={id.shown ? EyeOffIcon : EyeIcon} onClick={id.toggle} disabled={!karevoId}>
+                {id.shown ? "Hide ID" : "Show ID"}
+              </PillButton>
+              <PillButton variant="secondary" size="sm" icon={copied ? Tick02Icon : Copy01Icon} onClick={copyId} disabled={!karevoId}>
+                {copied ? "Copied" : "Copy ID"}
+              </PillButton>
+            </div>
 
             <div className="mt-8 grid w-full max-w-md grid-cols-4 gap-2">
               {actions.map((a) => (

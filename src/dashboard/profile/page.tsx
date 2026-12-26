@@ -47,6 +47,8 @@ import { Toast } from "../_components/Toast";
 import { useToast } from "../_components/use-toast";
 import { BackButton, PageBody, Panel, Segmented, StatusBadge } from "../_components/kit";
 import { NotificationChannels } from "../_components/NotificationChannels";
+import { KarevoIdText, RevealButton } from "../_components/HiddenId";
+import { useReveal } from "../_components/hidden-id";
 
 const fontDisplay = {
   fontFamily: "'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif",
@@ -107,6 +109,7 @@ export default function ProfilePage() {
   // Made with Google or Apple and no password yet: sensitive changes are confirmed there instead.
   const passwordless = user?.hasPassword === false;
   const proof = useAccountProof();
+  const karevoId = useReveal();
 
 
   // Appearance
@@ -177,7 +180,8 @@ export default function ProfilePage() {
           {user?.karevoId && (
             <div className="mt-3 flex items-center gap-2">
               <StatusBadge tone="brand">Karevo ID</StatusBadge>
-              <span className="kv-mono text-14 font-medium text-ink">{user.karevoId}</span>
+              <KarevoIdText id={user.karevoId} shown={karevoId.shown} className="kv-mono text-14 font-medium text-ink" />
+              <RevealButton shown={karevoId.shown} onToggle={karevoId.toggle} className="-my-2 -ml-1" />
             </div>
           )}
         </section>
