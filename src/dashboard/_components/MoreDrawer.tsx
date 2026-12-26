@@ -4,7 +4,6 @@ import {
   BellIcon,
   ChevronRightIcon,
   Logout03Icon,
-  News01Icon,
   Rocket01Icon,
   Setting07Icon,
   Shield01Icon,
@@ -20,10 +19,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../componen
 type Item = { label: string; description: string; icon: IconSvgElement; href: string };
 
 const GROUPS: { title: string; items: Item[] }[] = [
-  {
-    title: "Discover",
-    items: [{ label: "Feed", description: "Karevo news and health stories", icon: News01Icon, href: "/dashboard/feed" }],
-  },
   {
     title: "Account",
     items: [
@@ -42,7 +37,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
 ];
 
 /**
- * Bottom sheet behind the mobile "More" tab, on the shared modal: drag it
+ * Bottom sheet behind the avatar in the phone's top bar, on the shared modal: drag it
  * down, tap outside, press Escape or the close button to dismiss it.
  */
 export function MoreDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {

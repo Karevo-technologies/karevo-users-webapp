@@ -49,7 +49,13 @@ const STEPS: TourStep[] = [
     id: "menu",
     target: '[data-tour="menu"]',
     title: "Your menu",
-    body: "Consents, scanning and share tokens all live in here — always within thumb's reach.",
+    body: "Home, your records, the visit QR, consents and the Feed — always within thumb's reach.",
+  },
+  {
+    id: "account",
+    target: '[data-tour="account"]',
+    title: "Everything else",
+    body: "Tap your initials for your profile, security, settings, notifications and signing out.",
   },
   {
     id: "search",

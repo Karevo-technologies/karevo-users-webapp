@@ -1,11 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { m } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   FileValidationIcon,
   Home01Icon,
   MedicalFileIcon,
-  MoreHorizontalCircle01Icon,
   News01Icon,
   QrCodeIcon,
   Setting07Icon,
@@ -13,7 +12,6 @@ import {
 import logoMark from "../../assets/logo-mark.png";
 import { Link, useLocation } from "react-router-dom";
 import { VisitQrModal } from "./VisitQrModal";
-import { MoreDrawer } from "./MoreDrawer";
 import { spring } from "../../lib/animation";
 
 type NavItem = { label: string; href: string; icon: typeof Home01Icon };
@@ -26,16 +24,18 @@ const desktopItems: NavItem[] = [
   { label: "Settings", href: "/dashboard/settings", icon: Setting07Icon },
 ];
 
-// Mobile: two tabs either side of the raised Visit QR button.
+// Mobile: two tabs either side of the raised Visit QR button. Everything else is in the More sheet,
+// which the avatar in the top bar opens.
 const mobileLeft: NavItem[] = [
   { label: "Home", href: "/dashboard/home", icon: Home01Icon },
   { label: "Records", href: "/dashboard/records", icon: MedicalFileIcon },
 ];
 const mobileRight: NavItem[] = [
   { label: "Consents", href: "/dashboard/consents", icon: FileValidationIcon },
+  { label: "Feed", href: "/dashboard/feed", icon: News01Icon },
 ];
 
-// Pages reached from the "More" drawer; the tab shows as active on any of them.
+// Pages that hang off Settings; the desktop Settings item shows as active on any of them.
 const MORE_PATHS = ["/dashboard/settings", "/dashboard/profile", "/dashboard/security"];
 
 function isPathActive(pathname: string, href: string) {
@@ -82,13 +82,8 @@ function MobileTab({ item, active, selected }: { item: NavItem; active: boolean;
 export default function Sidebar() {
   const { pathname } = useLocation();
   const [qrOpen, setQrOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreTabRef = useRef<HTMLButtonElement>(null);
-  const closeMore = useCallback(() => setMoreOpen(false), []);
-  // The Feed is a sidebar item of its own on desktop, but on a phone it's reached from the More drawer too.
-  const onMorePage = isPathActive(pathname ?? "", "/dashboard/settings") || isPathActive(pathname ?? "", "/dashboard/feed");
-  // Exactly one tab looks selected, so the sliding pill has one place to be: More while its drawer is open.
-  const activeTab = moreOpen || onMorePage ? "more" : [...mobileLeft, ...mobileRight].find((i) => isPathActive(pathname ?? "", i.href))?.href;
+  // At most one tab looks selected, so the sliding pill has one place to be; pages from the More sheet light none.
+  const activeTab = [...mobileLeft, ...mobileRight].find((i) => isPathActive(pathname ?? "", i.href))?.href;
 
   return (
     <>
@@ -162,23 +157,9 @@ export default function Sidebar() {
           {mobileRight.map((item) => (
             <MobileTab key={item.href} item={item} active={isPathActive(pathname ?? "", item.href)} selected={activeTab === item.href} />
           ))}
-
-          {/* "More" opens a drawer instead of navigating */}
-          <button
-            ref={moreTabRef}
-            type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            aria-current={onMorePage ? "page" : undefined}
-            className={tabClass}
-          >
-            <TabFace icon={MoreHorizontalCircle01Icon} label="More" active={activeTab === "more"} />
-          </button>
         </nav>
       </div>
 
-      <MoreDrawer open={moreOpen} onClose={closeMore} />
       <VisitQrModal open={qrOpen} onOpenChange={setQrOpen} />
     </>
   );
