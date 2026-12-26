@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
@@ -13,6 +13,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import ThemeToggle from "./themetoggle";
 import { UserAvatar } from "./UserAvatar";
+import { MoreDrawer } from "./MoreDrawer";
 import { useAuth } from "../../context/AuthContext";
 import { spring } from "../../lib/animation";
 import { api, timeAgo, type ActivityView, type ConsentView, type Page } from "../../lib/api";
@@ -103,18 +104,18 @@ export default function TopBar({
   const notifications = useNotifications();
 
   const [notifsOpen, setNotifsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  // Phones: the avatar opens the More sheet (the bottom bar's spots go to pages).
+  const [moreOpen, setMoreOpen] = useState(false);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
   const [seenAt, setSeenAt] = useState(readSeen);
 
   const notifsRef = useRef<HTMLDivElement>(null);
-  const profileRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((n) => Date.parse(n.at) > seenAt).length;
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
       if (notifsRef.current && !notifsRef.current.contains(e.target as Node)) setNotifsOpen(false);
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
     }
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
@@ -143,21 +144,20 @@ export default function TopBar({
         <div className="flex h-16 items-center justify-between gap-3 px-4 lg:px-8">
           {/* Mobile: avatar + greeting. Desktop: page title. */}
           <div className="flex min-w-0 items-center gap-3">
-            <div className="relative lg:hidden" ref={profileRef}>
+            <div className="relative lg:hidden" data-tour="account">
               <button
                 type="button"
-                aria-label="Profile menu"
+                aria-label="Open menu"
+                aria-haspopup="dialog"
+                aria-expanded={moreOpen}
                 onClick={() => {
-                  setProfileOpen((v) => !v);
+                  setMoreOpen(true);
                   setNotifsOpen(false);
                 }}
-                className="rounded-full shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-full shadow-sm outline-none transition-transform duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] focus-visible:ring-2 focus-visible:ring-ring active:scale-90"
               >
                 <UserAvatar className="h-10 w-10 text-sm" />
               </button>
-              <AnimatePresence>
-                {profileOpen && <ProfileMenu align="left" onClose={() => setProfileOpen(false)} onLogout={() => { logout(); navigate("/login"); }} />}
-              </AnimatePresence>
             </div>
             <div className="min-w-0 lg:hidden">
               <p className="text-12 leading-tight text-ink-soft">{greeting()}</p>
@@ -180,10 +180,7 @@ export default function TopBar({
               <button
                 type="button"
                 aria-label={unreadCount ? `Notifications, ${unreadCount} new` : "Notifications"}
-                onClick={() => {
-                  setNotifsOpen((v) => !v);
-                  setProfileOpen(false);
-                }}
+                onClick={() => setNotifsOpen((v) => !v)}
                 className={iconButton}
               >
                 <HugeiconsIcon icon={BellIcon} size={20} strokeWidth={1.75} />
@@ -278,6 +275,8 @@ export default function TopBar({
         </div>
         {children}
       </div>
+
+      <MoreDrawer open={moreOpen} onClose={closeMore} />
     </>
   );
 }
